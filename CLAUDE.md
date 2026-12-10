@@ -1,0 +1,39 @@
+# pan_documents
+
+Documents for Odoo 19 Community, the module `pan_documents`, on top of OCA's
+`dms`. One of the gap apps (odoo-mcp-pro-admin `docs/plans/gap-apps.md`):
+depend on the OCA, never copy it; read Odoo Enterprise if useful, never copy
+it (OEEL-1).
+
+## Checks
+
+```bash
+tools/ci_test.sh                                  # Docker: official odoo:19.0 image
+OCA_DMS=/path/to/oca/dms ODOO_SRC=/path/to/odoo ODOO_PYTHON=/path/to/python tools/ci_test.sh   # no Docker
+BASE_REF=origin/main tools/ci_version_bump.sh
+ruff check . && ruff format --check .
+```
+
+`ci_test.sh` installs Sales and Project too, runs OCA dms's tests next to
+ours, and uninstalls the module at the end. A test that needs an app skips
+itself with "pan_documents: <app> is not installed", and the script fails on
+that line, so a skip cannot pass quietly.
+
+## Rules
+
+- Fields we add to OCA or Odoo models carry the `pan_` prefix.
+- Sales and Project are never dependencies. Their models are met through
+  `RECORD_FOLDERS` in `models/pan_documents_setup.py` and the `base.create`
+  override; their Documents button is a view made in Python with an xml id
+  of this module (`noupdate`), so an uninstall removes it.
+- Storages, folders and access groups have no xml id of this module: they
+  hold customer files and belong to dms, and an uninstall must not delete
+  them. They are found again by `pan_role`.
+- `pan.documents.setup._pan_ensure()` must stay idempotent: it runs on
+  install and on every registry load.
+- A cloud drive is a `pan.documents.storage.provider`, never code in
+  `dms.file`. No Microsoft Graph code in this repository yet.
+- Bump `version` in `pan_documents/__manifest__.py` on every change to the
+  module.
+- English for code, commits and docs. No em-dashes in user-facing text.
+  Public repository: no customer names.
