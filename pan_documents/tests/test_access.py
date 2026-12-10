@@ -3,6 +3,7 @@
 import base64
 
 from odoo.exceptions import AccessError
+from odoo.tests import HttpCase, new_test_user, tagged
 
 from .common import DocumentsCase
 
@@ -80,3 +81,80 @@ class TestAccess(DocumentsCase):
             dms_file.with_user(doc_user).unlink()
         dms_file.with_user(doc_manager).unlink()
         self.assertFalse(dms_file.exists())
+
+
+class TestPortal(DocumentsCase):
+    """A customer on the portal sees none of the record folders."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.customer = cls.env["res.partner"].create(
+            {"name": "Portal Customer", "is_company": True}
+        )
+        cls.portal = new_test_user(
+            cls.env, login="portal_buyer", groups="base.group_portal"
+        )
+        cls.portal.partner_id.parent_id = cls.customer
+
+    def note_on(self, record, name):
+        record.message_post(
+            body="Our margin",
+            attachments=[(name, b"internal margin")],
+            subtype_xmlid="mail.mt_note",
+        )
+        return self.File.search(
+            [("directory_id", "=", self.folder_of(record).id), ("name", "=", name)]
+        )
+
+    def assertHidden(self, record, dms_file):
+        # The portal user can read the record itself: that is what dms's
+        # inheritance would have turned into the files.
+        record.with_user(self.portal).check_access("read")
+        self.assertTrue(dms_file)
+        Files = self.File.with_user(self.portal)
+        self.assertFalse(Files.search([("id", "=", dms_file.id)]))
+        with self.assertRaises(AccessError):
+            dms_file.with_user(self.portal).check_access("read")
+        folder = dms_file.directory_id
+        self.assertFalse(
+            self.Directory.with_user(self.portal).search([("id", "=", folder.id)])
+        )
+        roots = self.Directory.with_user(self.portal)._get_own_root_directories()
+        self.assertNotIn(folder.id, roots)
+        self.assertNotIn(folder.parent_id.id, roots)
+
+    def test_internal_note_on_the_customer(self):
+        self.assertHidden(self.customer, self.note_on(self.customer, "quote.pdf"))
+
+    def test_internal_note_on_their_order(self):
+        order = self.order(partner=self.customer)
+        order.message_subscribe(partner_ids=self.customer.ids)
+        self.assertHidden(order, self.note_on(order, "margin.xlsx"))
+
+    def test_employees_keep_the_inherited_access(self):
+        dms_file = self.note_on(self.customer, "kept.pdf")
+        employee = self.user("still_reads", "base.group_user")
+        dms_file.with_user(employee).check_access("read")
+
+
+@tagged("post_install", "-at_install")
+class TestPortalPage(HttpCase):
+    def test_my_documents_page_lists_no_record_folder(self):
+        customer = self.env["res.partner"].create(
+            {"name": "Zebra Portal Corp", "is_company": True}
+        )
+        customer.message_post(
+            body="x", attachments=[("z.txt", b"z")], subtype_xmlid="mail.mt_note"
+        )
+        portal = new_test_user(
+            self.env, login="portal_page", groups="base.group_portal"
+        )
+        portal.partner_id.parent_id = customer
+        self.authenticate("portal_page", "portal_page")
+        response = self.url_open("/my/dms")
+        self.assertEqual(response.status_code, 200)
+        setup = self.env["pan.documents.setup"]
+        for folder in setup._pan_folder_of(customer) | setup._pan_root("res.partner"):
+            self.assertTrue(folder)
+            self.assertNotIn(f"/my/dms/directory/{folder.id}", response.text)

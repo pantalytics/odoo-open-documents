@@ -18,6 +18,7 @@ class TestSetup(DocumentsCase):
 
     def test_records_storage_and_roots(self):
         storage = self.env["dms.storage"].search([("pan_role", "=", "records")])
+        self.assertEqual(storage.name, "Customers and projects")
         self.assertEqual(storage.save_type, "attachment")
         self.assertTrue(storage.inherit_access_from_parent_record)
         self.assertTrue(storage.include_message_attachments)
@@ -96,3 +97,17 @@ class TestSetup(DocumentsCase):
 
     def test_onboarding_done(self):
         self.assertEqual(self.env.company.documents_onboarding_state, "done")
+
+    def test_a_group_of_the_same_name_is_left_alone(self):
+        Group = self.env["dms.access.group"]
+        Group.search([("pan_role", "!=", False)]).pan_role = False
+        theirs = Group.search([("name", "=", "Documents user")])
+        theirs.write({"perm_unlink": True, "group_ids": [(5, 0, 0)]})
+        self.setup._pan_ensure()
+        self.assertTrue(theirs.perm_unlink)
+        self.assertFalse(theirs.group_ids)
+        self.assertFalse(theirs.pan_role)
+        ours = Group.search([("pan_role", "=", "user")])
+        self.assertNotEqual(ours, theirs)
+        self.assertEqual(ours.name, "Documents user(1)")
+        self.assertEqual(ours.group_ids, self.env.ref("dms.group_dms_user"))

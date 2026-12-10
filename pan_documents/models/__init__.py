@@ -1,5 +1,6 @@
 from . import base
 from . import dms_access_group
+from . import dms_security_mixin
 from . import dms_storage
 from . import dms_directory
 from . import dms_file

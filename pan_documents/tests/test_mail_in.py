@@ -3,6 +3,8 @@
 import base64
 from email.message import EmailMessage
 
+from odoo.tests import new_test_user
+
 from .common import DocumentsCase
 
 
@@ -16,7 +18,13 @@ class TestMailIn(DocumentsCase):
             cls.env.company.alias_domain_id = domain
         cls.inbox = cls.env["dms.directory"].search([("pan_role", "=", "inbox")])
         cls.inbox.alias_id.alias_domain_id = domain
-        cls.sender = cls.env["res.partner"].create(
+        cls.colleague = new_test_user(
+            cls.env,
+            login="scanner",
+            groups="base.group_user",
+            email="scan@ours.example",
+        )
+        cls.env["res.partner"].create(
             {"name": "Supplier Billing", "email": "billing@supplier.example"}
         )
 
@@ -38,13 +46,18 @@ class TestMailIn(DocumentsCase):
 
     def test_each_attachment_becomes_a_file_in_inbox(self):
         self.mail(
-            "Supplier Billing <billing@supplier.example>",
+            "Scanner <scan@ours.example>",
             [("invoice.pdf", b"%PDF-1.4 invoice"), ("terms.txt", b"terms")],
         )
         files = self.File.search([("directory_id", "=", self.inbox.id)])
         self.assertEqual(set(files.mapped("name")), {"invoice.pdf", "terms.txt"})
         invoice = files.filtered(lambda f: f.name == "invoice.pdf")
         self.assertEqual(base64.b64decode(invoice.content), b"%PDF-1.4 invoice")
+
+    def test_a_stored_contact_is_refused(self):
+        # Every customer is a stored contact, and From can be forged.
+        self.mail("billing@supplier.example", [("x.txt", b"x")])
+        self.assertFalse(self.File.search([("directory_id", "=", self.inbox.id)]))
 
     def test_unknown_sender_is_refused(self):
         self.mail("stranger@spam.example", [("x.exe.txt", b"x")])

@@ -24,7 +24,7 @@ that line, so a skip cannot pass quietly.
 - Fields we add to OCA or Odoo models carry the `pan_` prefix.
 - Sales and Project are never dependencies. Their models are met through
   `RECORD_FOLDERS` in `models/pan_documents_setup.py` and the `base.create`
-  override; their Documents button is a view made in Python with an xml id
+  and `base.write` overrides; their Documents button is a view made in Python with an xml id
   of this module (`noupdate`), so an uninstall removes it.
 - Storages, folders and access groups have no xml id of this module: they
   hold customer files and belong to dms, and an uninstall must not delete

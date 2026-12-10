@@ -73,3 +73,64 @@ class TestStorageProvider(DocumentsCase):
     def test_the_seam_itself_is_abstract(self):
         with self.assertRaises(NotImplementedError):
             self.env["pan.documents.storage.provider"]._upload(self.File)
+
+    def company_file(self, name="move-me.txt", folder="inbox"):
+        return self.File.create(
+            {
+                "name": name,
+                "directory_id": self.folder(folder).id,
+                "content": base64.b64encode(b"moving"),
+            }
+        )
+
+    def test_a_move_between_folders_is_told(self):
+        dms_file = self.company_file()
+        inbox, purchases = self.folder("inbox"), self.folder("purchases")
+        dms_file.directory_id = purchases
+        self.assertEqual(
+            self.fake._fake_calls(),
+            [("upload", "move-me.txt"), ("move", "move-me.txt", "Inbox", "Purchases")],
+        )
+        self.assertEqual(self.fake._list(inbox), [])
+        self.assertEqual(
+            [f["remote_ref"] for f in self.fake._list(purchases)],
+            [dms_file.pan_remote_ref],
+        )
+
+    def test_a_move_to_a_storage_without_a_provider(self):
+        plain = self.env["dms.storage"].create({"name": "Plain", "save_type": "file"})
+        elsewhere = self.Directory.create(
+            {"name": "Elsewhere", "is_root_directory": True, "storage_id": plain.id}
+        )
+        dms_file = self.company_file()
+        inbox = dms_file.directory_id
+        dms_file.directory_id = elsewhere
+        self.assertEqual(
+            self.fake._fake_calls(),
+            [("upload", "move-me.txt"), ("delete", "move-me.txt")],
+        )
+        self.assertFalse(dms_file.pan_remote_ref)
+        self.assertEqual(self.fake._list(inbox), [])
+        # And back: the provider gets the file again.
+        dms_file.directory_id = inbox
+        self.assertEqual(self.fake._fake_calls()[-1], ("upload", "move-me.txt"))
+        self.assertEqual(
+            [f["remote_ref"] for f in self.fake._list(inbox)],
+            [dms_file.pan_remote_ref],
+        )
+        self.assertEqual(self.fake._list(elsewhere), [])
+
+    def test_a_drive_that_is_down_does_not_stop_the_chatter(self):
+        self.fake._fake_fail()
+        partner = self.company()
+        with self.assertLogs("odoo.addons.pan_documents.models.dms_file", "ERROR"):
+            message = partner.message_post(body="x", attachments=[("down.txt", b"d")])
+        self.assertTrue(message)
+        dms_file = self.File.search([("directory_id", "=", self.folder_of(partner).id)])
+        self.assertEqual(dms_file.name, "down.txt")
+        self.assertIn("the fake drive is down", dms_file.pan_sync_error)
+        self.assertFalse(dms_file.pan_remote_ref)
+        self.fake._fake_fail(False)
+        dms_file.content = base64.b64encode(b"again")
+        self.assertFalse(dms_file.pan_sync_error)
+        self.assertTrue(dms_file.pan_remote_ref)

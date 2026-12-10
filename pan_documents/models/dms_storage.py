@@ -8,7 +8,7 @@ class DmsStorage(models.Model):
     _inherit = "dms.storage"
 
     pan_role = fields.Selection(
-        [("company", "Company"), ("records", "Records")],
+        [("company", "Company"), ("records", "Customers and projects")],
         string="Documents Pro role",
         readonly=True,
         copy=False,

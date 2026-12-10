@@ -13,12 +13,29 @@ class Base(models.AbstractModel):
     def create(self, vals_list):
         records = super().create(vals_list)
         # Sales and Project are not dependencies, so their records are met
-        # here rather than on their own models.
-        if self._name in RECORD_FOLDERS and not self.env.context.get(
-            "pan_documents_no_folder"
+        # here rather than on their own models. A record made by a portal or
+        # public user (a website cart, a signup) gets no folder up front:
+        # dms makes one with its first file, the Documents button too.
+        if (
+            self._name in RECORD_FOLDERS
+            and not self.env.context.get("pan_documents_no_folder")
+            and not self.env.user.share
         ):
             self.env["pan.documents.setup"]._pan_folders_for(records)
         return records
+
+    def write(self, vals):
+        spec = RECORD_FOLDERS.get(self._name)
+        if not spec or self.env.context.get("pan_documents_no_folder"):
+            return super().write(vals)
+        res = super().write(vals)
+        Setup = self.env["pan.documents.setup"]
+        if spec.get("trigger", set()) & set(vals):
+            # A quotation gets its folder when it is confirmed.
+            Setup._pan_folders_for(self)
+        if spec["names"] & set(vals):
+            Setup._pan_rename_folders(self)
+        return res
 
     def action_pan_documents(self):
         """The Documents button: the record's files, its folder ready."""

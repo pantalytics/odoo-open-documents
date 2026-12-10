@@ -7,8 +7,9 @@ Two dms storages, because dms allows nothing else:
 - **Company** (filestore): the root folder `Company` with `Inbox` (the
   documents@ mail alias) and `Purchases`. Who may read and change it is
   decided by two dms access groups, Documents user and Documents manager.
-- **Records** (attachment storage): one root per app, `Customers`, `Projects`
-  and `Sales`, and under it a folder per record. A file there *is* the
+- **Customers and projects** (attachment storage, `pan_role` "records"):
+  one root per app, `Customers`, `Projects` and `Sales`, and under it a
+  folder per record. A file there *is* the
   record's chatter attachment (dms links the `ir.attachment`, it does not
   copy it), and whoever can read the record can read the file.
 
@@ -21,34 +22,46 @@ uninstalling this module must not delete them.
 """
 
 import logging
+import re
 
 from odoo import api, models
 from odoo.addons.dms.tools.file import unique_name
+from odoo.fields import Domain
 
 _logger = logging.getLogger(__name__)
 
 # model -> the root folder its records go into, and which records get one
-# the moment they are created. Others get theirs with their first file.
+# up front (`domain`), at create or when a `trigger` field is written. Others
+# get theirs with their first file. Writing a `names` field renames the
+# folder after the record.
 RECORD_FOLDERS = {
     "res.partner": {
         "role": "customers",
         "name": "Customers",
         "domain": [("is_company", "=", True)],
+        "names": {"name"},
         "form": "base.view_partner_form",
     },
     "project.project": {
         "role": "projects",
         "name": "Projects",
         "domain": [],
+        "names": {"name"},
         "form": "project.edit_project",
     },
     "sale.order": {
         "role": "sales",
         "name": "Sales",
-        "domain": [],
+        # A quotation is cheap and often thrown away (a website cart is
+        # one); the folder comes with the confirmation.
+        "domain": [("state", "=", "sale")],
+        "trigger": {"state"},
+        "names": {"name"},
         "form": "sale.view_order_form",
     },
 }
+RECORDS_STORAGE_NAME = "Customers and projects"
+SUFFIX = re.compile(r"\(\d+\)$")
 
 COMPANY_FOLDERS = [("inbox", "Inbox"), ("purchases", "Purchases")]
 ALIAS_NAME = "documents"
@@ -114,20 +127,26 @@ class PanDocumentsSetup(models.AbstractModel):
         for role, name, res_group, unlink in specs:
             group = Group.search([("pan_role", "=", role)], limit=1)
             if not group:
-                group = Group.search([("name", "=", name)], limit=1)
-                values = {
-                    "pan_role": role,
-                    "perm_create": True,
-                    "perm_write": True,
-                    "perm_unlink": unlink,
-                    "group_ids": [(4, self.env.ref(res_group).id)],
-                }
-                if group:
-                    group.write(values)
-                else:
-                    group = Group.create(
-                        dict(values, name=name, explicit_user_ids=[(5, 0, 0)])
+                # Only a group we made is ours. One the customer named the
+                # same way is left as it is, and ours gets another name.
+                taken = Group.search([("name", "=like", f"{name}%")]).mapped("name")
+                if name in taken:
+                    _logger.warning(
+                        "Documents Pro: an access group %r exists already and "
+                        "is left alone",
+                        name,
                     )
+                group = Group.create(
+                    {
+                        "name": unique_name(name, taken),
+                        "pan_role": role,
+                        "perm_create": True,
+                        "perm_write": True,
+                        "perm_unlink": unlink,
+                        "group_ids": [(4, self.env.ref(res_group).id)],
+                        "explicit_user_ids": [(5, 0, 0)],
+                    }
+                )
             groups |= group
         return groups
 
@@ -186,6 +205,8 @@ class PanDocumentsSetup(models.AbstractModel):
             {
                 "alias_name": ALIAS_NAME,
                 "alias_process": "files",
+                # Known contacts, and of those only colleagues: see
+                # dms.directory._alias_get_error.
                 "alias_contact": "partners",
             }
         )
@@ -195,7 +216,7 @@ class PanDocumentsSetup(models.AbstractModel):
         available = self._pan_available()
         storage = self._pan_storage(
             "records",
-            "Records",
+            RECORDS_STORAGE_NAME,
             {
                 "save_type": "attachment",
                 "company_id": False,
@@ -323,14 +344,12 @@ class PanDocumentsSetup(models.AbstractModel):
             ]
         )
         have = set(existing.mapped("res_id"))
-        names = root.child_directory_ids.mapped("name")
+        todo = records.filtered(lambda r: r.id not in have)
+        wanted = {r: r.display_name or f"{r._description} {r.id}" for r in todo}
+        names = self._pan_taken_names(root, wanted.values())
         vals_list = []
-        for record in records:
-            if record.id in have:
-                continue
-            name = unique_name(
-                record.display_name or f"{records._description} {record.id}", names
-            )
+        for record in todo:
+            name = unique_name(wanted[record], names)
             names.append(name)
             vals_list.append(
                 {
@@ -343,4 +362,64 @@ class PanDocumentsSetup(models.AbstractModel):
             )
         if not vals_list:
             return existing
-        return existing | Directory.with_context(check_name=False).create(vals_list)
+        # No "Directory created" message and no follower per folder: the
+        # folder is bookkeeping, and both cost a write per record.
+        quiet = Directory.with_context(
+            check_name=False,
+            mail_create_nolog=True,
+            mail_create_nosubscribe=True,
+            tracking_disable=True,
+        )
+        return existing | quiet.create(vals_list)
+
+    @api.model
+    def _pan_taken_names(self, parent, wanted):
+        """The names under `parent` that a folder named after one of `wanted`
+        could clash with: the name itself and its numbered twins. Reading
+        every sibling instead made each new record cost the whole folder."""
+        stems = {SUFFIX.sub("", name) for name in wanted if name}
+        if not stems:
+            return []
+        clauses = [Domain("name", "in", list(set(wanted) | stems))]
+        for stem in stems:
+            escaped = stem.replace("\\", "\\\\").replace("%", "\\%")
+            escaped = escaped.replace("_", "\\_")
+            clauses.append(Domain("name", "=like", f"{escaped}(%"))
+        domain = Domain("parent_id", "=", parent.id) & Domain.OR(clauses)
+        return self.env["dms.directory"].sudo().search(domain).mapped("name")
+
+    @api.model
+    def _pan_record_folders(self, records):
+        root = self._pan_root(records._name)
+        if not root or not records:
+            return self.env["dms.directory"]
+        return (
+            self.env["dms.directory"]
+            .sudo()
+            .search(
+                [
+                    ("storage_id", "=", root.storage_id.id),
+                    ("res_model", "=", records._name),
+                    ("res_id", "in", records.ids),
+                ]
+            )
+        )
+
+    @api.model
+    def _pan_rename_folders(self, records):
+        """A renamed company, project or order renames its folder."""
+        folders = self._pan_record_folders(records)
+        by_id = {record.id: record for record in records.sudo()}
+        for folder in folders:
+            record = by_id.get(folder.res_id)
+            new = record and record.display_name
+            if not new or folder.name == new:
+                continue
+            names = [
+                n
+                for n in self._pan_taken_names(folder.parent_id, [new])
+                if n != folder.name
+            ]
+            folder.with_context(check_name=False).write(
+                {"name": unique_name(new, names)}
+            )
