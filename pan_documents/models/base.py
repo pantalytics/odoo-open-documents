@@ -1,0 +1,54 @@
+# Copyright 2026 Pantalytics
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from odoo import api, models
+from odoo.exceptions import UserError
+
+from .pan_documents_setup import RECORD_FOLDERS
+
+
+class Base(models.AbstractModel):
+    _inherit = "base"
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        # Sales and Project are not dependencies, so their records are met
+        # here rather than on their own models. A record made by a portal or
+        # public user (a website cart, a signup) gets no folder up front:
+        # dms makes one with its first file, the Documents button too.
+        if (
+            self._name in RECORD_FOLDERS
+            and not self.env.context.get("pan_documents_no_folder")
+            and not self.env.user.share
+        ):
+            self.env["pan.documents.setup"]._pan_folders_for(records)
+        return records
+
+    def write(self, vals):
+        spec = RECORD_FOLDERS.get(self._name)
+        if not spec or self.env.context.get("pan_documents_no_folder"):
+            return super().write(vals)
+        res = super().write(vals)
+        Setup = self.env["pan.documents.setup"]
+        if spec.get("trigger", set()) & set(vals):
+            # A quotation gets its folder when it is confirmed.
+            Setup._pan_folders_for(self)
+        if spec["names"] & set(vals):
+            Setup._pan_rename_folders(self)
+        return res
+
+    def action_pan_documents(self):
+        """The Documents button: the record's files, its folder ready."""
+        self.ensure_one()
+        if self._name not in RECORD_FOLDERS:
+            raise UserError(self.env._("Documents has no folder for this record."))
+        self.check_access("read")
+        folder = self.env["pan.documents.setup"]._pan_folders_for(self, force=True)
+        action = self.env["ir.actions.act_window"]._for_xml_id("dms.action_dms_file")
+        action["display_name"] = self.env._("Documents")
+        action["domain"] = [("directory_id", "in", folder.ids)]
+        action["context"] = {
+            "default_directory_id": folder[:1].id,
+            "searchpanel_default_directory_id": folder[:1].id,
+        }
+        return action
