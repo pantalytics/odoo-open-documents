@@ -63,7 +63,7 @@ class TestUninstall(DocumentsCase):
         self.assertFalse(self.records.inherit_access_from_parent_record)
         self.assertFalse(folder.access_token)
         self.assertFalse(self.folder("company").access_token)
-        self.assertEqual(self.folder("inbox").access_token, "inbox")
+        self.assertFalse(self.folder("inbox").access_token)
         self.assertEqual(self.folder("inbox").alias_contact, "followers")
         closed = salary.directory_id
         self.assertEqual(closed.parent_id, purchases)
@@ -81,6 +81,53 @@ class TestUninstall(DocumentsCase):
         self.assertEqual(salary.directory_id, purchases)
         self.assertEqual(salary.pan_access_group_ids, group)
         self.assertFalse(self.env["ir.config_parameter"].get_param(KEPT))
+
+    def test_every_link_ends(self):
+        inbox = self.folder("inbox")
+        files = {name: self.file(inbox, name) for name in ("on", "over", "archived")}
+        for name, one in files.items():
+            one.access_token = name
+        files["over"].pan_link_until = "2020-01-01"
+        files["archived"].action_archive()
+        purchases = self.folder("purchases")
+        purchases.write({"access_token": "p", "pan_link_until": "2020-01-01"})
+        self.env.flush_all()
+        uninstall_hook(self.env)
+        for model in ("dms.file", "dms.directory"):
+            everything = self.env[model].with_context(active_test=False)
+            self.assertFalse(everything.search([("access_token", "!=", False)]))
+
+    def test_an_archived_file_with_the_name_of_a_newer_one(self):
+        inbox = self.folder("inbox")
+        self.env["res.company"].create({"name": "Second Company"})
+        group = self.Group.create({"name": "Pay"})
+        for values in (
+            {"pan_company_id": self.env.company.id},
+            {"pan_access_group_ids": [Command.set(group.ids)]},
+        ):
+            old = self.file(inbox, "price.txt", **values)
+            old.action_archive()
+            self.env.invalidate_all()
+            new = self.file(inbox, "price.txt", **values)
+            self.env.invalidate_all()
+            uninstall_hook(self.env)
+            self.assertEqual((old.name, new.name), ("price(1).txt", "price.txt"))
+            self.assertNotEqual(new.directory_id, inbox)
+            self.assertEqual(old.directory_id, new.directory_id)
+
+    def test_an_archived_file_with_the_longest_name(self):
+        inbox = self.folder("inbox")
+        self.env["res.company"].create({"name": "Second Company"})
+        name = "n" * 251 + ".txt"
+        old = self.file(inbox, name, pan_company_id=self.env.company.id)
+        old.action_archive()
+        self.env.invalidate_all()
+        new = self.file(inbox, name, pan_company_id=self.env.company.id)
+        self.env.invalidate_all()
+        uninstall_hook(self.env)
+        self.assertEqual(new.name, name)
+        self.assertTrue(old.name.endswith("n(1).txt"))
+        self.assertEqual(old.directory_id, new.directory_id)
 
     def test_groups_gone_in_between(self):
         group = self.Group.create({"name": "Pay"})

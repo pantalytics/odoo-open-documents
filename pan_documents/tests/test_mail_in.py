@@ -30,6 +30,10 @@ class TestMailIn(DocumentsCase):
         )
 
     def mail(self, sender, files):
+        msg = self.message(sender, files)
+        return self.env["mail.thread"].message_process(None, msg.as_string())
+
+    def message(self, sender, files):
         msg = EmailMessage()
         msg["From"] = sender
         msg["To"] = self.inbox.alias_email
@@ -40,7 +44,7 @@ class TestMailIn(DocumentsCase):
             msg.add_attachment(
                 content, maintype="application", subtype="octet-stream", filename=name
             )
-        return self.env["mail.thread"].message_process(None, msg.as_string())
+        return msg
 
     def test_address(self):
         self.assertTrue(self.inbox.alias_email.startswith("documents@"))
@@ -96,4 +100,55 @@ class TestMailIn(DocumentsCase):
 
     def test_unknown_sender_is_refused(self):
         self.mail("stranger@spam.example", [("x.exe.txt", b"x")])
+        self.assertFalse(self.File.search([("directory_id", "=", self.inbox.id)]))
+
+    def test_files_dms_would_refuse(self):
+        """A mail whose file has a bad name or content still arrives."""
+        files = [
+            ("INV/1.pdf", b"x"),
+            ("same.txt", b"1"),
+            ("same.txt", b"2"),
+            ("broken.png", bytes.fromhex("89504e470d0a1a0a00")),
+            ("empty.csv", b""),
+        ]
+        # Not by message_process: on an error that waits for a lock of this test.
+        parsed = self.env["mail.thread"].message_parse(
+            self.message("scan@ours.example", files)
+        )
+        parsed["author_id"] = self.colleague.partner_id.id
+        self.inbox._process_message(parsed)
+        found = self.File.search([("directory_id", "=", self.inbox.id)])
+        self.assertEqual(len(found), len(files), found.mapped("name"))
+
+    def test_what_dms_does_not_take_stops_no_mail(self):
+        params = self.env["ir.config_parameter"]
+        params.set_param("dms.binary_max_size", 1)
+        params.set_param("dms.forbidden_extensions", "exe")
+        files = [
+            ("film.mp4", b"x" * (1024 * 1024 + 1)),
+            ("setup.exe", b"x"),
+            ("small.txt", b"x"),
+        ]
+        parsed = self.env["mail.thread"].message_parse(
+            self.message("scan@ours.example", files)
+        )
+        parsed["author_id"] = self.colleague.partner_id.id
+        self.inbox._process_message(parsed)
+        found = self.File.search([("directory_id", "=", self.inbox.id)])
+        self.assertEqual(found.mapped("name"), ["small.txt"])
+        # The mail itself keeps them all.
+        self.assertEqual(len(parsed["attachments"]), 3)
+        notes = " ".join(self.inbox.message_ids.mapped("body"))
+        self.assertIn("Not in Documents: film.mp4", notes)
+        self.assertIn("Not in Documents: setup.exe", notes)
+
+    def test_the_same_mail_twice(self):
+        files = [("once.txt", b"x")]
+        self.mail("scan@ours.example", files)
+        self.mail("scan@ours.example", files)
+        found = self.File.search([("directory_id", "=", self.inbox.id)])
+        self.assertEqual(found.mapped("name"), ["once.txt"])
+
+    def test_a_mail_without_a_file(self):
+        self.mail("scan@ours.example", [])
         self.assertFalse(self.File.search([("directory_id", "=", self.inbox.id)]))

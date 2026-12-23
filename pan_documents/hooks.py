@@ -14,6 +14,7 @@ import logging
 from odoo.addons.dms.tools.file import unique_name
 from odoo.fields import Command
 
+from .models.dms_file import numbered_name
 from .models.pan_documents_setup import (
     COMPANY_FOLDERS,
     RECORD_FOLDERS,
@@ -151,22 +152,25 @@ def uninstall_hook(env):
 
 
 def _end_links(env):
-    """End the links of folders with something in them that stays closed here."""
-    Directory = env["dms.directory"]
-    File = env["dms.file"].with_context(active_test=False)
-    for folder in Directory.search([("access_token", "!=", False)]):
-        token = folder.access_token
-        below = Directory.search([("id", "child_of", folder.id)])
-        files = File.search([("directory_id", "in", below.ids)])
-        if not all(one.check_access_token(token) for one in (*below, *files)):
-            folder.access_token = False
-    files = File.search(
-        [
-            ("access_token", "!=", False),
-            ("directory_id.storage_id.pan_role", "=", "records"),
-        ]
-    )
-    files.access_token = False
+    """Every link, also of what is archived. What a link leaves closed is
+    decided by this module."""
+    for model in ("dms.directory", "dms.file"):
+        shared = env[model].with_context(active_test=False, pan_provider_echo=True)
+        shared.search([("access_token", "!=", False)]).access_token = False
+
+
+def _move(files, folder):
+    """Move files, also archived ones. An archived file can have the name of a
+    newer one, and here dms counts both: the archived one gets a number."""
+    everyone = files.with_context(active_test=False)
+    used = set(folder.with_context(active_test=False).file_ids.mapped("name"))
+    names = used.union(everyone.directory_id.file_ids.mapped("name"))
+    for dms_file in everyone.sorted("active", reverse=True):
+        if dms_file.name in used:
+            dms_file.name = numbered_name(dms_file.name, names)
+            names.add(dms_file.name)
+        used.add(dms_file.name)
+    files.write({"directory_id": folder.id})
 
 
 def _split_companies(env):
@@ -223,7 +227,7 @@ def _split_companies(env):
                 there.write(address)
         files = File.search([("pan_company_id", "=", company.id)])
         for folder, inside in files.grouped("directory_id").items():
-            inside.write({"directory_id": twin(folder, company).id})
+            _move(inside, twin(folder, company))
         env.flush_all()
         env.invalidate_all()
         for folder in reversed(folders):
@@ -258,7 +262,7 @@ def _close_only_for(env):
                 "res_id": folder.res_id,
             }
         )
-        inside.write({"directory_id": own.id})
+        _move(inside, own)
         closed[own.id] = groups.ids
     return closed
 

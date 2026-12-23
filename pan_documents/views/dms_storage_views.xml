@@ -10,6 +10,9 @@
             <field name="save_type" position="after">
                 <field name="pan_provider_model" groups="base.group_no_one" />
             </field>
+            <field name="model_ids" position="attributes">
+                <attribute name="groups">base.group_erp_manager</attribute>
+            </field>
         </field>
     </record>
 </odoo>

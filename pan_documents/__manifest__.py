@@ -3,7 +3,7 @@
 {
     "name": "Documents Pro",
     "summary": "Folders and files for the whole company, and a folder per customer, project and order",
-    "version": "19.0.1.4.0",
+    "version": "19.0.1.8.0",
     "category": "Productivity/Documents",
     "author": "Pantalytics",
     "website": "https://github.com/pantalytics/odoo-open-documents",
@@ -16,7 +16,7 @@
         "views/dms_storage_views.xml",
     ],
     "assets": {
-        "web.assets_backend": ["pan_documents/static/src/js/new_file_in_folder.esm.js"],
+        "web.assets_backend": ["pan_documents/static/src/js/files_in_folder.esm.js"],
     },
     "post_init_hook": "post_init_hook",
     "uninstall_hook": "uninstall_hook",

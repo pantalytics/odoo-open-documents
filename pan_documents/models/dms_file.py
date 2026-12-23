@@ -9,20 +9,78 @@ See `pan.documents.storage.provider` for what a provider may do there.
 """
 
 import logging
+import os
+import re
 
 from odoo import api, fields, models
 from odoo.addons.dms.tools.file import check_name, guess_extension
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Domain
 from odoo.tools import consteq, human_size
+from odoo.tools.constants import PREFETCH_MAX
 
 _logger = logging.getLogger(__name__)
 
 CONTENT_FIELDS = {"content"}
+NUMBER = re.compile(r"\(\d+\)$")
+
+
+def numbered_name(name, taken):
+    """`name`, or the first of name(1), name(2) that is not taken. In 255 bytes,
+    the longest name a file can have: a long one loses its last letters."""
+    if name not in taken:
+        return name
+    stem, extension = os.path.splitext(name)
+    if len(extension.encode()) > 20:
+        stem, extension = name, ""
+    stem = NUMBER.sub("", stem).encode()
+    number = 1
+    while True:
+        end = f"({number}){extension}"
+        free = stem[: 255 - len(end.encode())].decode(errors="ignore") + end
+        if free not in taken:
+            return free
+        number += 1
 
 
 class DmsFile(models.Model):
     _inherit = "dms.file"
+
+    _pan_user_fields = frozenset(
+        {
+            "name",
+            "active",
+            "content",
+            "directory_id",
+            "attachment_id",  # _pan_check_attachment: one the user can read
+            "category_id",
+            "tag_ids",
+            "color",
+            "image_1920",
+            "locked_by",  # _pan_check_lock: in one's own name
+            "pan_url",
+            "pan_owner_id",
+            "pan_partner_id",
+            "pan_record_ref",
+            "pan_access_group_ids",
+            "pan_link_until",
+            "pan_company_id",  # its own check: a manager, or the same
+            "activity_ids",
+            "activity_summary",
+            "activity_type_id",
+        }
+    )
+    _pan_follow_fields = frozenset(
+        {
+            "root_directory_id",
+            "size",
+            "checksum",
+            "content_file",
+            "content_binary",
+            "pan_remote_ref",
+            "pan_sync_error",
+        }
+    )
 
     # A link has no content; the form still asks for one or the other.
     content = fields.Binary(required=False)
@@ -138,17 +196,27 @@ class DmsFile(models.Model):
 
     @api.depends("pan_url")
     def _compute_mimetype(self):
+        self = self.with_context(bin_size=False)  # a form asks for sizes
         links = self.filtered(lambda f: f.pan_url and not f.content)
         links.mimetype = "text/uri-list"
         return super(DmsFile, self - links)._compute_mimetype()
 
     @api.depends("pan_url")
     def _compute_extension(self):
+        self = self.with_context(bin_size=False)
         links = self.filtered(lambda f: f.pan_url and not f.content)
         links.extension = False
         return super(DmsFile, self - links)._compute_extension()
 
     # -- access ----------------------------------------------------------
+
+    def check_access(self, operation):
+        """In batches: above PREFETCH_MAX files, the look at their folders in dms
+        asks for this check again, without end."""
+        if len(self) <= PREFETCH_MAX:
+            return super().check_access(operation)
+        for start in range(0, len(self), PREFETCH_MAX):
+            self[start : start + PREFETCH_MAX].check_access(operation)
 
     @api.model
     def _get_permission_domain(self, operator, value, operation):
@@ -172,15 +240,15 @@ class DmsFile(models.Model):
     def check_access_token(self, access_token=False):
         """What the link opens: this file by its own link, or by the link of a
         folder when everyone who can open that folder can open this file.
-        No link opens a file in the folder of a record."""
+        No link opens a file in the folder of a record, or an archived one."""
         dms_file = self.sudo()
-        if not dms_file or not access_token:
+        if not access_token or "\0" in access_token or not dms_file.exists().active:
             return False
         folder = dms_file.directory_id
         if folder.storage_id.pan_role == "records":
             return False
         if dms_file.access_token and consteq(dms_file.access_token, access_token):
-            return True
+            return dms_file._pan_link_runs()
         token_folder = folder._pan_of_link(access_token)
         return (
             bool(token_folder)
@@ -189,8 +257,10 @@ class DmsFile(models.Model):
             and folder._pan_link_opens(token_folder)
         )
 
+    @api.depends("pan_link_until")
     def _compute_access_warning(self):
         super()._compute_access_warning()
+        self._pan_warn_ended_link()
         for one in self.filtered(lambda f: f.sudo().storage_id.pan_role == "records"):
             one.access_warning = one.directory_id._pan_no_link()
 
@@ -222,12 +292,61 @@ class DmsFile(models.Model):
             dms_file.content = sudo_file.content
         return super(DmsFile, self - linked)._compute_content()
 
+    def _pan_audience(self):
+        people, company, of_record = super()._pan_audience()
+        only_for = self.sudo().pan_access_group_ids
+        if only_for:
+            people &= set(only_for.users.ids)
+        return people, company, of_record
+
+    @api.model
+    def search_panel_select_multi_range(self, field_name, **kwargs):
+        """The tags and categories of the files the user can open, no others."""
+        if field_name not in ("tag_ids", "category_id"):
+            return super().search_panel_select_multi_range(field_name, **kwargs)
+        operator, folder = self._search_panel_directory(**kwargs)
+        domain = [("directory_id", operator, folder)] if folder else []
+        counts = {
+            value: count
+            for value, count in self._read_group(domain, [field_name], ["__count"])
+            if value
+        }
+        if field_name == "category_id":
+            used = [("id", "in", [category.id for category in counts])]
+            kwargs["comodel_domain"] = Domain(kwargs.get("comodel_domain") or []) & (
+                Domain(used)
+            )
+            return super().search_panel_select_multi_range(field_name, **kwargs)
+        tags = self.env["dms.tag"].union(*counts).filtered("category_id")
+        return [
+            {
+                "id": tag.id,
+                "name": tag.name,
+                "group_id": tag.category_id.id,
+                "group_name": tag.category_id.name,
+                "count": counts[tag],
+            }
+            for tag in tags.sorted(
+                lambda t: (t.category_id.name, t.category_id.id, t.name, t.id)
+            )
+        ]
+
     def _pan_check_attachment(self, vals_list):
         """Pointing a file at an attachment shows its content to everyone who
         can open the file, so it takes read access to that attachment."""
         ids = [vals["attachment_id"] for vals in vals_list if vals.get("attachment_id")]
         if ids and not self.env.su:
             self.env["ir.attachment"].browse(ids).check_access("read")
+
+    def _pan_check_lock(self, vals_list):
+        """One locks a file in one's own name."""
+        for vals in vals_list:
+            who = vals.get("locked_by")
+            if who and not self.env.su and who != self.env.uid:
+                if any(one.locked_by.id != who for one in self.sudo() or [self]):
+                    raise AccessError(
+                        self.env._("You can lock a file only in your own name.")
+                    )
 
     def _pan_check_destination(self):
         """Moving a file takes the right to add files where it goes to. dms
@@ -297,6 +416,11 @@ class DmsFile(models.Model):
             dms_file.invalidate_recordset(["content_file", "content"])
             dms_file._pan_echo({"attachment_id": own})
 
+    def _inverse_content(self):
+        """The content is written; its size and checksum follow from it."""
+        self = self.sudo().with_context(bin_size=False)
+        return super(DmsFile, self)._inverse_content()
+
     def _update_content_vals(self, vals, binary):
         """New content of a file that is a record's attachment is new content
         of that attachment: the chatter shows the same file."""
@@ -307,11 +431,20 @@ class DmsFile(models.Model):
         return vals
 
     def copy_data(self, default=None):
-        """A copy has its own content, also when the file is an attachment."""
+        """A copy has its own content, also when the file is an attachment, and
+        a name no other has, also when a whole folder is copied."""
         vals_list = super().copy_data(default)
+        taken = {}
         for dms_file, vals in zip(self, vals_list, strict=True):
-            if vals.get("attachment_id") and "attachment_id" not in (default or {}):
-                del vals["attachment_id"]
+            folder = dms_file.sudo().directory_id
+            folder = folder.browse(vals.get("directory_id") or folder.id)
+            if folder not in taken:
+                taken[folder] = set(folder.file_ids.mapped("name"))
+            vals["name"] = numbered_name(dms_file.name, taken[folder])
+            taken[folder].add(vals["name"])
+            vals.pop("locked_by", None)
+            if "attachment_id" not in (default or {}):
+                vals.pop("attachment_id", None)
                 vals["content"] = dms_file.with_context(bin_size=False).content
         return vals_list
 
@@ -402,7 +535,93 @@ class DmsFile(models.Model):
         linked.require_migration = False
         return super(DmsFile, self - linked)._compute_migration()
 
+    # -- thumbnails --------------------------------------------------------
+
+    def _compute_image_1920(self):
+        """A picture Odoo cannot read, or a very large one, is still a file. It
+        gets an icon, and the mail or message it came with arrives."""
+        for one in self:
+            try:
+                super(DmsFile, one)._compute_image_1920()
+            except UserError:
+                one.image_1920 = False
+
+    # -- what dms does not take ------------------------------------------
+
+    @api.model
+    def _get_binary_max_size(self):
+        name = "dms.binary_max_size"
+        try:
+            return super()._get_binary_max_size()
+        except ValueError:
+            _logger.warning(
+                "Documents Pro: the setting %s is not a whole number of MB: %r. "
+                "25 is used.",
+                name,
+                self.env["ir.config_parameter"].sudo().get_param(name),
+            )
+            return 25
+
+    @api.model
+    def _pan_not_taken(self, name, size, mimetype=None, content=None):
+        """Why dms refuses a file like this one, or None."""
+        limit = self._get_binary_max_size()
+        if limit > 0 and size > limit * 1024 * 1024:
+            return self.env._("larger than %s MB", limit)
+        extension = guess_extension(name, mimetype, content)
+        if extension and extension in self._get_forbidden_extensions():
+            return self.env._("this type of file is not allowed")
+        return None
+
+    @api.model
+    def _pan_log_left_out(self, record, left):
+        """Say on the record which files, [(name, why)], are not in Documents."""
+        if left and hasattr(record, "_message_log"):
+            record = record.sudo()
+            for name, why in left:
+                record._message_log(
+                    body=self.env._(
+                        "Not in Documents: %(name)s (%(why)s).", name=name, why=why
+                    )
+                )
+
     # -- names -----------------------------------------------------------
+
+    @api.model
+    def _pan_free_names(self, vals_list):
+        """Names dms accepts and that are free: a second image.png becomes
+        image(1).png. For files that come with a name nobody chose here."""
+        clean = self.env["pan.documents.setup"]._pan_clean_name
+        default = self.default_get(["directory_id"]).get("directory_id")
+        taken, out = {}, []
+        for vals in vals_list:
+            folder_id = vals.get("directory_id", default)
+            if folder_id not in taken:
+                self.flush_model(["name", "directory_id", "active"])
+                self.env.cr.execute(
+                    "SELECT name FROM dms_file WHERE directory_id = %s AND active",
+                    [folder_id or None],
+                )
+                taken[folder_id] = {name for (name,) in self.env.cr.fetchall()}
+                if folder_id and self.env.context.get("pan_upload"):
+                    taken[folder_id] |= self._pan_names_just_added(folder_id)
+            name = numbered_name(clean(vals.get("name"), "file"), taken[folder_id])
+            taken[folder_id].add(name)
+            out.append(dict(vals, name=name))
+        return out
+
+    @api.model
+    def _pan_names_just_added(self, folder_id):
+        """The names in a folder now. Uploads into it wait for each other, and
+        this transaction does not see what one that was busy has added since."""
+        lock = "SELECT pg_advisory_xact_lock(hashtext('pan_documents.upload'), %s)"
+        self.env.cr.execute(lock, [folder_id])
+        with self.env.registry.cursor() as cr:
+            cr.execute(
+                "SELECT name FROM dms_file WHERE directory_id = %s AND active",
+                [folder_id],
+            )
+            return {name for (name,) in cr.fetchall()}
 
     @api.constrains("name", "directory_id")
     def _check_name(self):
@@ -430,6 +649,11 @@ class DmsFile(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        self._pan_check_new(vals_list)
+        self._pan_check_lock(vals_list)
+        if self.env.context.get("pan_free_names"):
+            self = self.with_context(pan_free_names=False)
+            vals_list = self._pan_free_names(vals_list)
         # A default counts as well: everyone can set their own.
         default = self.default_get(["attachment_id"])
         self._pan_check_attachment([dict(default, **vals) for vals in vals_list])
@@ -471,9 +695,18 @@ class DmsFile(models.Model):
                     dms_file._pan_echo({"pan_remote_ref": ref})
 
     def write(self, vals):
+        self._pan_check_changed(vals)
+        self._pan_check_lock([vals])
+        closing = {"directory_id", "pan_access_group_ids", "pan_company_id"}
+        with self._pan_ends_links(closing & set(vals)):
+            return self._pan_write(vals)
+
+    def _pan_write(self, vals):
         self._pan_check_attachment([vals])
         if self.env.context.get("pan_provider_echo"):
             return super().write(vals)
+        if vals.get("active") and "name" not in vals:
+            self._pan_restore_names()
         old_names = {f.id: f.name for f in self} if "name" in vals else {}
         before = {}
         if "directory_id" in vals:
@@ -502,6 +735,15 @@ class DmsFile(models.Model):
                     if old_names[dms_file.id] != dms_file.name:
                         dms_file._pan_call(name, "_rename", old_names[dms_file.id])
         return res
+
+    def _pan_restore_names(self):
+        """A file that comes back next to a newer one of the same name gets a
+        number."""
+        for dms_file in self.filtered(lambda f: not f.active):
+            others = dms_file.sudo().directory_id.file_ids - dms_file
+            name = numbered_name(dms_file.name, set(others.mapped("name")))
+            if name != dms_file.name:
+                dms_file.name = name
 
     def unlink(self):
         # Refuse before the provider deletes anything it cannot undo.

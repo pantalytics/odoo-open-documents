@@ -10,17 +10,22 @@ inherited access; a folder shared on purpose goes by access token, which
 does not pass through here.
 """
 
+from contextlib import contextmanager
+
 from odoo import Command, api, fields, models
 from odoo.exceptions import AccessError
 from odoo.fields import Domain
+from odoo.tools import format_date
 
-X2MANY = ("one2many", "many2many")
+from .pan_documents_fields import DEFAULTS_CHECKED, X2MANY
+
 # Made together with a new folder, such as the files of a folder that is copied.
 MADE_ALONG = {"child_directory_ids", "file_ids"}
 
 
 class DmsSecurityMixin(models.AbstractModel):
-    _inherit = "dms.security.mixin"
+    _name = "dms.security.mixin"
+    _inherit = ["dms.security.mixin", "pan.documents.fields"]
 
     pan_company_id = fields.Many2one(
         "res.company",
@@ -30,12 +35,75 @@ class DmsSecurityMixin(models.AbstractModel):
         help="Only people of this company can open it. Empty: people of every company.",
     )
 
-    # -- who decides who gets in -------------------------------------------
+    pan_link_until = fields.Date(
+        string="Link ends on",
+        copy=False,
+        help="The last day the link opens this. Empty: until you stop sharing.",
+    )
+
+    # -- links -------------------------------------------------------------
+
+    def _pan_link_runs(self):
+        """Whether the link of this one opens it today."""
+        self.ensure_one()
+        until = self.sudo().pan_link_until
+        return not until or until >= fields.Date.context_today(self)
+
+    def action_pan_stop_sharing(self):
+        """The link stops working. Sharing again makes another one."""
+        self.write({"access_token": False, "pan_link_until": False})
+
+    def _pan_audience(self):
+        """(ids of the people who can open it, companies it is for, whether its
+        access follows a record)"""
+        self.ensure_one()
+        one = self.sudo()
+        folder = one if one._name == "dms.directory" else one[one._directory_field]
+        people = set(folder.complete_group_ids.users.ids)
+        storage = folder.storage_id
+        companies = set((one.pan_company_id | storage.company_id).ids)
+        if self._pan_one_company():
+            companies = set()
+        return people, companies, storage.inherit_access_from_parent_record
 
     @api.model
-    def _pan_decides_access(self):
-        """Whether the user may say who opens what: a manager of Documents."""
-        return self.env.su or self.env.user.has_group("dms.group_dms_manager")
+    def _pan_closed_further(self, before, after):
+        return bool(
+            before[0] - after[0] or after[1] - before[1] or (after[2] and not before[2])
+        )
+
+    def _pan_with_link(self):
+        """What has a link here: these, and for a folder all that is in it."""
+        return [self.sudo().filtered("access_token")]
+
+    @contextmanager
+    def _pan_ends_links(self, changes=True):
+        """A link ends when its file or folder closes for someone meanwhile."""
+        shared = self._pan_with_link() if changes else []
+        before = {one: one._pan_audience() for records in shared for one in records}
+        yield
+        for one, audience in before.items():
+            if one.exists().access_token and self._pan_closed_further(
+                audience, one._pan_audience()
+            ):
+                one.write({"access_token": False, "pan_link_until": False})
+                one._message_log(body=self.env._("Link ended: access changed."))
+
+    def _pan_warn_ended_link(self):
+        for one in self.filtered(lambda one: not one._pan_link_runs()):
+            one.access_warning = self.env._(
+                "This link ended on %s. Change that date to share it again.",
+                format_date(self.env, one.pan_link_until),
+            )
+
+    @api.model
+    def _get_thread_with_access(
+        self, thread_id, *, hash=None, pid=None, token=None, **kwargs
+    ):
+        """A link opens the file, not what colleagues say about it."""
+        return super()._get_thread_with_access(thread_id, **kwargs)
+
+    # -- who decides who gets in -------------------------------------------
 
     @api.model
     def _pan_check_values(self, vals_list):
@@ -71,6 +139,7 @@ class DmsSecurityMixin(models.AbstractModel):
             if kind in (Command.UNLINK, Command.CLEAR):
                 continue
             if kind == Command.CREATE and field.name in MADE_ALONG:
+                Model._pan_check_new([command[2]])
                 Model._pan_check_values([command[2]])
                 continue
             if kind in (Command.LINK, Command.SET):
@@ -86,6 +155,17 @@ class DmsSecurityMixin(models.AbstractModel):
                     field.name,
                 )
             )
+
+    @api.model
+    def default_get(self, fields):
+        """And no folder the user cannot open."""
+        res = super().default_get(fields)
+        above = res.get(self._directory_field)
+        if above and not self.env.su:
+            folder = self.env["dms.directory"].browse(above)
+            if folder.exists() and not folder.has_access("read"):
+                res[self._directory_field] = False
+        return res
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -122,7 +202,20 @@ class DmsSecurityMixin(models.AbstractModel):
     def copy_data(self, default=None):
         """A copy of what has no company is not open to every company because
         of that: what is in a record's folder has none, and follows the record."""
-        vals_list = super().copy_data(default=default)
+        self._pan_check_typed(default or {})
+        # What is for a manager, such as who may mail there, is not copied by
+        # someone else. Who opens it is said by `_pan_check_values`.
+        manager = self._pan_decides_access()
+        given = {"is_root_directory", *DEFAULTS_CHECKED, *(default or {})}
+        vals_list = [
+            {
+                name: value
+                for name, value in vals.items()
+                if not self._pan_follows(name)
+                and (manager or name in given or not self._pan_for_managers(name))
+            }
+            for vals in super().copy_data(default=default)
+        ]
         if "pan_company_id" not in (default or {}):
             after = self._pan_companies_after_records()
             for one, vals in zip(self, vals_list, strict=True):

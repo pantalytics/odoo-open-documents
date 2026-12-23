@@ -31,7 +31,8 @@ Added here:
     per app: `Customers`, `Projects` and `Sales`.
   dms's own "create a storage, a folder, a file" onboarding is marked done.
   All of it is made once: a folder or access group you delete stays deleted,
-  also after an upgrade.
+  also after an upgrade. Without the `Customers`, `Projects` or `Sales` folder,
+  new files of that app stay in the chatter and no longer reach Documents.
 - **A folder per customer, project and order.** A company contact gets
   its folder in `Customers` when it is created, a project in `Projects`.
   A quotation gets its folder in `Sales` when it is confirmed. Project and
@@ -53,7 +54,8 @@ Added here:
   To file a supplier's invoice, forward it. An answer to a mail from a folder
   follows the same rule: its attachments become files only when the sender
   may mail to that folder's address, or to the one of the first folder above
-  it that has an address. Without any address, that is colleagues only.
+  it that has an address. Without any address, that is colleagues only. A
+  manager chooses a folder's address and who may send there.
 - **Access follows the record, for your own people.** A colleague can read
   a file in a record's folder when they can read the record: a salesperson
   who sees only their own orders does not see the files of a colleague's
@@ -67,11 +69,30 @@ Added here:
   folder, are for people with the Documents manager right. Everyone else can
   make, rename, fill and copy folders, and a new folder opens for the people
   of the folder it is in. They can move a folder too, as long as that gives
-  nobody rights in it they did not have.
+  nobody rights in it they did not have. Top folders and mail addresses are for
+  a manager as well. So are storages; which models an attachment storage is
+  linked to (*Linked Models*) is for who manages Odoo's access rights. Size, checksum and path follow from the file and its folder:
+  nobody fills them in.
 - **A link opens what the folder opens.** The link of a shared folder opens
   the files and subfolders that everyone in that folder can open. It does not
   open or name a subfolder with access of its own, a file marked *Only for*,
   or what is for one company.
+  A visitor with the link reads and downloads; the messages of colleagues stay
+  inside. An archived file is closed. A link can end on a date (*Link ends on*,
+  under Access Information), and *Stop Sharing* closes it now: sharing again
+  makes another link. A link also ends when someone loses access to what it is
+  for: the file or folder moves to a more closed folder, gets *Only for*, other
+  groups or another company, or a folder above it or its storage does. A note on
+  it says so. Taking a person out of an access group ends no link: use
+  *Stop Sharing*.
+- **Files keep coming in.** A file with a name that is taken, or that dms does
+  not take, gets another name: a second `scan.pdf` becomes `scan(1).pdf`, by
+  upload, mail, chatter and portal alike. In dms the message or mail it came
+  with was refused. A picture Odoo cannot read gets an icon. An attachment that
+  is too large, or of a type that is not allowed, stays out of Documents: the
+  mail or message keeps it, and a note names it.
+- **An upload that says what went wrong.** Files go one by one. One that is
+  too large or did not arrive is named, and the others are in.
 - **More than one company.** `Company`, `Inbox` and `Purchases` are shared,
   and what someone adds there is for the company they are working in: people
   of the other companies do not see it. What is in a folder of one company is
@@ -80,7 +101,7 @@ Added here:
   give it to another (*For company*). The folders of customers, projects and
   orders follow the record. With one company you see none of this.
 - **A Documents button** on the contact, project and sales order form,
-  opening that record's folder.
+  opening that record's folder, for colleagues who have the Documents app.
 - **More about a file.** Its owner, a contact and the record it is about. A
   link to a page elsewhere can be kept between the files.
 - **Only for.** A file can be open to fewer people than its folder: choose
@@ -126,19 +147,20 @@ What someone used to Odoo Enterprise's Documents will miss:
 
 - Sharing one file, or a folder, with one person from the file itself.
   Access is given per folder through access groups.
-- Access that ends on a date, and share links that end on a date.
+- Access for a colleague that ends on a date (a link can), a password on a
+  link, and uploading by a link.
 - Asking someone for a file with a due date.
 - Splitting and merging PDFs, and spreadsheets.
 - One press to make a bill, a task or a product from a file.
 - Shortcuts to a file in another folder, and stars on files (folders have
-  them).
+  them, also one you may only read).
 - A trash can: a file is archived or deleted, a folder is deleted.
 
 Good to know, all of it how dms works:
 
 - A manager can change who is in an access group, and so open any folder.
 - A folder and a file in it keep names unique, also among files you cannot
-  see: a second `scan.pdf` in the Inbox is refused, one by mail is numbered.
+  see. Typing a name that is taken is refused.
 - The path of a file names the folders above it, also when you cannot open
   those.
 - The small picture on a file card is the person who made the file, not its
@@ -180,6 +202,7 @@ memory, records every call, and can be told to fail.
 |---|---|
 | `pan_documents/` | The Odoo module (technical name `pan_documents`) |
 | `tools/ci_test.sh` | Installs the module with Sales and Project in a fresh database, runs its tests and OCA dms's, then uninstalls it and checks the uninstall was clean. Docker by default; `ODOO_SRC=` for a local Odoo |
+| `tools/e2e/run.sh` | Works through [the scenarios](docs/SCENARIOS.md) over HTTP and in a browser (Node, Playwright) against a throwaway Odoo with demo data |
 | `tools/ci_version_bump.sh` | Fails when the module changed and its version did not go up |
 | `docs/screenshots/` | The screens above, from a seeded database |
 
@@ -207,8 +230,8 @@ kept closed:
   Documents managers.
 - With more than one company, what is for one company goes to a storage of
   that company, with the same folders.
-- Links that would open more than before end, and `documents@` takes no mail
-  until a manager chooses who may send there.
+- Every link to a file or folder ends. Share again what should stay shared.
+- `documents@` takes no mail until a manager chooses who may send there.
 
 Installing it again finds its own storages, folders and access groups, also
 renamed, opens the folders of records as before and puts the *Only for* files

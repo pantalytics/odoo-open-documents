@@ -7,6 +7,16 @@
         <field name="model">dms.file</field>
         <field name="inherit_id" ref="dms.view_dms_file_form" />
         <field name="arch" type="xml">
+            <button name="unlock" position="after">
+                <field name="access_token" invisible="1" />
+                <button
+                    name="action_pan_stop_sharing"
+                    type="object"
+                    string="Stop Sharing"
+                    confirm="The link stops working for everyone who has it."
+                    invisible="not access_token or not permission_write"
+                />
+            </button>
             <field name="content" position="attributes">
                 <attribute name="required">not pan_url</attribute>
                 <attribute name="invisible">pan_url and not content</attribute>
@@ -24,7 +34,15 @@
                 <field name="pan_partner_id" />
                 <field name="pan_record_ref" options="{'no_create': True}" />
             </field>
+            <field name="locked_by" position="attributes">
+                <attribute name="readonly">1</attribute>
+            </field>
             <field name="locked_by" position="after">
+                <field
+                    name="pan_link_until"
+                    placeholder="No end date"
+                    invisible="not access_token or storage_id_save_type == 'attachment'"
+                />
                 <field
                     name="pan_company_id"
                     groups="base.group_multi_company"
