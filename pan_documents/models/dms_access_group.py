@@ -15,6 +15,11 @@ class DmsAccessGroup(models.Model):
         help="Set on the two groups Documents Pro made, so it finds them again.",
     )
 
+    # As every other relation on this model.
+    directory_ids = fields.Many2many(bypass_search_access=False)
+    complete_directory_ids = fields.Many2many(bypass_search_access=False)
+    users = fields.Many2many(bypass_search_access=False)
+
     @api.depends("group_ids.all_user_ids")
     def _compute_users(self):
         """The people of a user group are also those who have it through another.

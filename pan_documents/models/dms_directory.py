@@ -252,10 +252,11 @@ class DmsDirectory(models.Model):
 
     @api.model
     def _pan_of_link(self, access_token):
-        """The folder this is the link of."""
+        """The folder this is the link of, if it did not end."""
         if not access_token:
             return self.browse()
-        return self.sudo().search([("access_token", "=", access_token)], limit=1)
+        folder = self.sudo().search([("access_token", "=", access_token)], limit=1)
+        return folder.filtered(lambda f: f._pan_link_runs())
 
     def check_access_token(self, access_token=False):
         token_folder = self._pan_of_link(access_token)
@@ -264,8 +265,10 @@ class DmsDirectory(models.Model):
         )
 
     @api.depends_context("uid")
+    @api.depends("pan_link_until")
     def _compute_access_warning(self):
         super()._compute_access_warning()
+        self._pan_warn_ended_link()
         for folder in self.filtered(
             lambda f: f.sudo().storage_id.pan_role == "records"
         ):
@@ -349,7 +352,11 @@ class DmsDirectory(models.Model):
                 self.id,
             )
             return
-        return super()._process_message(msg_dict, extra_values=extra_values)
+        # One file with a name dms does not take would stop the whole mail.
+        folder = self.with_context(pan_free_names=True)
+        return super(DmsDirectory, folder)._process_message(
+            msg_dict, extra_values=extra_values
+        )
 
     def _alias_get_error(self, message, message_dict, alias):
         """The documents@ address takes mail from colleagues only.

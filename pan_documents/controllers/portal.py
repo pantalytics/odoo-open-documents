@@ -2,7 +2,7 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo import http
 from odoo.addons.dms.controllers.portal import CustomerPortal
-from odoo.http import request
+from odoo.http import content_disposition, request
 
 
 class PanDocumentsPortal(CustomerPortal):
@@ -23,12 +23,23 @@ class PanDocumentsPortal(CustomerPortal):
             folders = folders.filtered(lambda f: f.check_access_token(access_token))
         return folders, res
 
+    def _searchbar_data(self, filterby, sortby):
+        """dms sorts by name only; an address with anything else is no error."""
+        return super()._searchbar_data(filterby, "name")
+
     @http.route()
     def portal_my_dms_file_download(self, dms_file_id, access_token=None, **kw):
-        """A link has nothing to download: go where it points."""
+        """A link has nothing to download: go where it points. An empty file
+        is a download of nothing."""
         dms_file = self._dms_check_access("dms.file", dms_file_id, access_token)
-        if dms_file and dms_file.sudo().pan_url and not dms_file.content:
-            return request.redirect(dms_file.sudo().pan_url, local=False)
+        if dms_file and not dms_file.content:
+            if dms_file.sudo().pan_url:
+                return request.redirect(dms_file.sudo().pan_url, local=False)
+            headers = [
+                ("Content-Type", "application/octet-stream"),
+                ("Content-Disposition", content_disposition(dms_file.name)),
+            ]
+            return request.make_response(b"", headers)
         return super().portal_my_dms_file_download(
             dms_file_id, access_token=access_token, **kw
         )

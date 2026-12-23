@@ -82,6 +82,20 @@ class TestUninstall(DocumentsCase):
         self.assertEqual(salary.pan_access_group_ids, group)
         self.assertFalse(self.env["ir.config_parameter"].get_param(KEPT))
 
+    def test_links_that_ended_stay_closed(self):
+        inbox = self.folder("inbox")
+        files = {name: self.file(inbox, name) for name in ("on", "over", "archived")}
+        for name, one in files.items():
+            one.access_token = name
+        files["over"].pan_link_until = "2020-01-01"
+        files["archived"].action_archive()
+        purchases = self.folder("purchases")
+        purchases.write({"access_token": "p", "pan_link_until": "2020-01-01"})
+        uninstall_hook(self.env)
+        tokens = {name: one.access_token for name, one in files.items()}
+        self.assertEqual(tokens, {"on": "on", "over": False, "archived": False})
+        self.assertFalse(purchases.access_token)
+
     def test_groups_gone_in_between(self):
         group = self.Group.create({"name": "Pay"})
         only = [Command.set(group.ids)]

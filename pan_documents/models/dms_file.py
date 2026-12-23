@@ -9,6 +9,8 @@ See `pan.documents.storage.provider` for what a provider may do there.
 """
 
 import logging
+import os
+import re
 
 from odoo import api, fields, models
 from odoo.addons.dms.tools.file import check_name, guess_extension
@@ -19,6 +21,19 @@ from odoo.tools import consteq, human_size
 _logger = logging.getLogger(__name__)
 
 CONTENT_FIELDS = {"content"}
+NUMBER = re.compile(r"\(\d+\)$")
+
+
+def numbered_name(name, taken):
+    """`name`, or the first of name(1), name(2) that is not taken."""
+    if name not in taken:
+        return name
+    stem, extension = os.path.splitext(name)
+    stem = NUMBER.sub("", stem)
+    number = 1
+    while (free := f"{stem}({number}){extension}") in taken:
+        number += 1
+    return free
 
 
 class DmsFile(models.Model):
@@ -172,15 +187,15 @@ class DmsFile(models.Model):
     def check_access_token(self, access_token=False):
         """What the link opens: this file by its own link, or by the link of a
         folder when everyone who can open that folder can open this file.
-        No link opens a file in the folder of a record."""
+        No link opens a file in the folder of a record, or an archived one."""
         dms_file = self.sudo()
-        if not dms_file or not access_token:
+        if not access_token or not dms_file.exists().active:
             return False
         folder = dms_file.directory_id
         if folder.storage_id.pan_role == "records":
             return False
         if dms_file.access_token and consteq(dms_file.access_token, access_token):
-            return True
+            return dms_file._pan_link_runs()
         token_folder = folder._pan_of_link(access_token)
         return (
             bool(token_folder)
@@ -189,8 +204,10 @@ class DmsFile(models.Model):
             and folder._pan_link_opens(token_folder)
         )
 
+    @api.depends("pan_link_until")
     def _compute_access_warning(self):
         super()._compute_access_warning()
+        self._pan_warn_ended_link()
         for one in self.filtered(lambda f: f.sudo().storage_id.pan_role == "records"):
             one.access_warning = one.directory_id._pan_no_link()
 
@@ -402,7 +419,39 @@ class DmsFile(models.Model):
         linked.require_migration = False
         return super(DmsFile, self - linked)._compute_migration()
 
+    # -- thumbnails --------------------------------------------------------
+
+    def _compute_image_1920(self):
+        """A picture Odoo cannot read, or a very large one, is still a file. It
+        gets an icon, and the mail or message it came with arrives."""
+        for one in self:
+            try:
+                super(DmsFile, one)._compute_image_1920()
+            except UserError:
+                one.image_1920 = False
+
     # -- names -----------------------------------------------------------
+
+    @api.model
+    def _pan_free_names(self, vals_list):
+        """Names dms accepts and that are free: a second image.png becomes
+        image(1).png. For files that come with a name nobody chose here."""
+        clean = self.env["pan.documents.setup"]._pan_clean_name
+        default = self.default_get(["directory_id"]).get("directory_id")
+        taken, out = {}, []
+        for vals in vals_list:
+            folder_id = vals.get("directory_id", default)
+            if folder_id not in taken:
+                self.flush_model(["name", "directory_id", "active"])
+                self.env.cr.execute(
+                    "SELECT name FROM dms_file WHERE directory_id = %s AND active",
+                    [folder_id or None],
+                )
+                taken[folder_id] = {name for (name,) in self.env.cr.fetchall()}
+            name = numbered_name(clean(vals.get("name"), "file"), taken[folder_id])
+            taken[folder_id].add(name)
+            out.append(dict(vals, name=name))
+        return out
 
     @api.constrains("name", "directory_id")
     def _check_name(self):
@@ -430,6 +479,9 @@ class DmsFile(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        if self.env.context.get("pan_free_names"):
+            self = self.with_context(pan_free_names=False)
+            vals_list = self._pan_free_names(vals_list)
         # A default counts as well: everyone can set their own.
         default = self.default_get(["attachment_id"])
         self._pan_check_attachment([dict(default, **vals) for vals in vals_list])
@@ -474,6 +526,8 @@ class DmsFile(models.Model):
         self._pan_check_attachment([vals])
         if self.env.context.get("pan_provider_echo"):
             return super().write(vals)
+        if vals.get("active") and "name" not in vals:
+            self._pan_restore_names()
         old_names = {f.id: f.name for f in self} if "name" in vals else {}
         before = {}
         if "directory_id" in vals:
@@ -502,6 +556,15 @@ class DmsFile(models.Model):
                     if old_names[dms_file.id] != dms_file.name:
                         dms_file._pan_call(name, "_rename", old_names[dms_file.id])
         return res
+
+    def _pan_restore_names(self):
+        """A file that comes back next to a newer one of the same name gets a
+        number."""
+        for dms_file in self.filtered(lambda f: not f.active):
+            others = dms_file.sudo().directory_id.file_ids - dms_file
+            name = numbered_name(dms_file.name, set(others.mapped("name")))
+            if name != dms_file.name:
+                dms_file.name = name
 
     def unlink(self):
         # Refuse before the provider deletes anything it cannot undo.

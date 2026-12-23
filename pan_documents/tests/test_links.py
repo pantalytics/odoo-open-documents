@@ -3,7 +3,8 @@
 import base64
 from urllib.parse import parse_qs, urlparse
 
-from odoo.exceptions import UserError
+from odoo import fields
+from odoo.exceptions import AccessError, UserError
 from odoo.fields import Command
 from odoo.tests import HttpCase, new_test_user, tagged
 
@@ -118,9 +119,69 @@ class TestLinks(LinkCase):
         self.assertFalse(self.open_sub.check_access_token(token))
         self.assertFalse(self.files[self.open_sub].check_access_token(token))
 
+    def test_an_archived_file_is_closed(self):
+        dms_file = self.files[self.shared]
+        folder_token = token_of(self.shared.get_portal_url())
+        token = token_of(dms_file.get_portal_url())
+        dms_file.action_archive()
+        self.assertFalse(dms_file.check_access_token(folder_token))
+        self.assertFalse(dms_file.check_access_token(token))
+        dms_file.action_unarchive()
+        self.assertTrue(dms_file.check_access_token(token))
+
+    def test_a_link_ends(self):
+        dms_file = self.files[self.shared]
+        today = fields.Date.context_today(dms_file)
+        for one, inside in ((dms_file, dms_file), (self.shared, self.open_sub)):
+            token = token_of(one.get_portal_url())
+            one.pan_link_until = today
+            self.assertTrue(inside.check_access_token(token))
+            self.assertFalse(one.access_warning)
+            one.pan_link_until = fields.Date.subtract(today, days=1)
+            self.assertFalse(inside.check_access_token(token))
+            self.assertTrue(one.access_warning)
+            one.pan_link_until = False
+            self.assertTrue(inside.check_access_token(token))
+
+    def test_stop_sharing(self):
+        token = token_of(self.shared.get_portal_url())
+        self.shared.pan_link_until = "2020-01-01"
+        with self.assertRaises(AccessError):
+            self.shared.with_user(self.reader).action_pan_stop_sharing()
+        self.shared.action_pan_stop_sharing()
+        self.assertFalse(self.shared.check_access_token(token))
+        self.assertFalse(self.shared.check_access_token(False))
+        again = token_of(self.shared.get_portal_url())
+        self.assertNotEqual(again, token)
+        self.assertTrue(self.shared.check_access_token(again))
+
+    def test_a_link_is_not_for_the_messages(self):
+        public = self.env.ref("base.public_user")
+        for one in (self.shared, self.files[self.shared]):
+            token = token_of(one.get_portal_url())
+            self.assertFalse(
+                self.env[one._name]
+                .with_user(public)
+                ._get_thread_with_access(one.id, token=token)
+            )
+
 
 @tagged("post_install", "-at_install")
 class TestLinkPage(HttpCase, LinkCase):
+    def test_an_empty_file_downloads(self):
+        dms_file = self.files[self.shared]
+        dms_file.content = False
+        token = token_of(dms_file.get_portal_url())
+        response = self.url_open(
+            f"/my/dms/file/{dms_file.id}/download?access_token={token}"
+        )
+        self.assertEqual((response.status_code, response.content), (200, b""))
+        self.assertIn("Shared.txt", response.headers["Content-Disposition"])
+
+    def test_an_unknown_order(self):
+        self.authenticate("ln_reader", "ln_reader")
+        self.assertEqual(self.url_open("/my/dms?sortby=zzz").status_code, 200)
+
     def test_page_and_download(self):
         token = token_of(self.shared.get_portal_url())
         page = self.url_open(

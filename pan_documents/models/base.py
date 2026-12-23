@@ -45,12 +45,15 @@ class Base(models.AbstractModel):
         if self.env.user.share:
             raise AccessError(self.env._("Documents is for internal users."))
         self.check_access("read")
-        folder = self.env["pan.documents.setup"]._pan_folders_for(self, force=True)
+        Setup = self.env["pan.documents.setup"]
+        if not Setup._pan_folder_of(self):
+            Setup._pan_one_at_a_time(self)
+        folder = Setup._pan_folders_for(self, force=True)
         if not folder:
             raise UserError(
                 self.env._("The folder these records had in Documents was deleted.")
             )
-        self.env["pan.documents.setup"]._pan_file_attachments(self, folder)
+        Setup._pan_file_attachments(self, folder)
         action = self.env["ir.actions.act_window"]._for_xml_id("dms.action_dms_file")
         action["display_name"] = self.env._("Documents")
         action["domain"] = [("directory_id", "in", folder.ids)]

@@ -7,6 +7,23 @@
         <field name="model">dms.directory</field>
         <field name="inherit_id" ref="dms.view_dms_directory_form" />
         <field name="arch" type="xml">
+            <header position="inside">
+                <field name="access_token" invisible="1" />
+                <button
+                    name="action_pan_stop_sharing"
+                    type="object"
+                    string="Stop Sharing"
+                    confirm="The link stops working for everyone who has it."
+                    invisible="not access_token or not permission_write"
+                />
+            </header>
+            <group name="permissions" position="after">
+                <group invisible="not access_token or storage_id_save_type == 'attachment'">
+                    <group>
+                        <field name="pan_link_until" placeholder="No end date" />
+                    </group>
+                </group>
+            </group>
             <field name="category_id" position="before">
                 <field name="pan_owner_id" widget="many2one_avatar_user" />
                 <field

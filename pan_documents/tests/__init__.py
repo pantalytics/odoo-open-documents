@@ -5,6 +5,7 @@ from . import test_content
 from . import test_file_fields
 from . import test_links
 from . import test_mail_in
+from . import test_names
 from . import test_record_folders
 from . import test_setup
 from . import test_storage_provider

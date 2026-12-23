@@ -22,11 +22,13 @@ uninstalling this module must not delete them.
 """
 
 import logging
+import os
 import re
 
 from odoo import api, models
 from odoo.addons.dms.tools.file import unique_name
 from odoo.fields import Domain
+from odoo.tools import SQL
 
 _logger = logging.getLogger(__name__)
 
@@ -365,6 +367,18 @@ class PanDocumentsSetup(models.AbstractModel):
         )
 
     @api.model
+    def _pan_one_at_a_time(self, record):
+        """Two people who press Documents together make one folder: the second
+        transaction writes a row the first changed, so Odoo runs it again."""
+        self.env.cr.execute(
+            SQL(
+                "UPDATE %(table)s SET id = id WHERE id = %(id)s",
+                table=SQL.identifier(record._table),
+                id=record.id,
+            )
+        )
+
+    @api.model
     def _pan_folders_for(self, records, force=False):
         """Make the folder of each record that has none.
 
@@ -417,10 +431,14 @@ class PanDocumentsSetup(models.AbstractModel):
 
     @api.model
     def _pan_clean_name(self, name, default):
-        """A name dms accepts: one path part, not too long."""
+        """A name dms accepts: one path part, not too long, its extension kept."""
         name = (name or "").replace("\0", "").replace("/", "-").strip()
-        while len(name.encode()) > 200:
-            name = name[:-10]
+        stem, extension = os.path.splitext(name)
+        if len(extension.encode()) > 20:
+            stem, extension = name, ""
+        while len((stem + extension).encode()) > 200:
+            stem = stem[:-10]
+        name = stem + extension
         return default if name in ("", ".", "..") else name
 
     @api.model
@@ -437,22 +455,22 @@ class PanDocumentsSetup(models.AbstractModel):
         missing = attachments - have.attachment_id
         if not missing or not folder:
             return
-        names = have.mapped("name")
-        vals_list = []
-        for attachment in missing:
-            name = self._pan_clean_name(attachment.name, "file")
-            name = unique_name(name, names, escape_suffix=True)
-            names.append(name)
-            vals_list.append(
+        self._pan_one_at_a_time(folder[:1])
+        files.with_context(
+            pan_free_names=True,
+            mail_create_nolog=True,
+            mail_create_nosubscribe=True,
+            tracking_disable=True,
+        ).create(
+            [
                 {
-                    "name": name,
+                    "name": attachment.name,
                     "directory_id": folder[:1].id,
                     "attachment_id": attachment.id,
                 }
-            )
-        files.with_context(
-            mail_create_nolog=True, mail_create_nosubscribe=True, tracking_disable=True
-        ).create(vals_list)
+                for attachment in missing
+            ]
+        )
 
     @api.model
     def _pan_taken_names(self, parent, wanted):

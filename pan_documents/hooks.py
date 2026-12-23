@@ -151,7 +151,8 @@ def uninstall_hook(env):
 
 
 def _end_links(env):
-    """End the links of folders with something in them that stays closed here."""
+    """End the links that ended here, of what is archived, and of folders with
+    something in them that stays closed here."""
     Directory = env["dms.directory"]
     File = env["dms.file"].with_context(active_test=False)
     for folder in Directory.search([("access_token", "!=", False)]):
@@ -160,13 +161,9 @@ def _end_links(env):
         files = File.search([("directory_id", "in", below.ids)])
         if not all(one.check_access_token(token) for one in (*below, *files)):
             folder.access_token = False
-    files = File.search(
-        [
-            ("access_token", "!=", False),
-            ("directory_id.storage_id.pan_role", "=", "records"),
-        ]
-    )
-    files.access_token = False
+    for dms_file in File.search([("access_token", "!=", False)]):
+        if not dms_file.check_access_token(dms_file.access_token):
+            dms_file.access_token = False
 
 
 def _split_companies(env):

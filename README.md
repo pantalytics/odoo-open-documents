@@ -72,6 +72,16 @@ Added here:
   the files and subfolders that everyone in that folder can open. It does not
   open or name a subfolder with access of its own, a file marked *Only for*,
   or what is for one company.
+  A visitor with the link reads and downloads; the messages of colleagues stay
+  inside. An archived file is closed. A link can end on a date (*Link ends on*,
+  under Access Information), and *Stop Sharing* closes it now: sharing again
+  makes another link.
+- **Files keep coming in.** A file with a name that is taken, or that dms does
+  not take, gets another name: a second `scan.pdf` becomes `scan(1).pdf`, by
+  upload, mail, chatter and portal alike. In dms the message or mail it came
+  with was refused. A picture Odoo cannot read gets an icon.
+- **An upload that says what went wrong.** Files go one by one. One that is
+  too large or did not arrive is named, and the others are in.
 - **More than one company.** `Company`, `Inbox` and `Purchases` are shared,
   and what someone adds there is for the company they are working in: people
   of the other companies do not see it. What is in a folder of one company is
@@ -126,7 +136,7 @@ What someone used to Odoo Enterprise's Documents will miss:
 
 - Sharing one file, or a folder, with one person from the file itself.
   Access is given per folder through access groups.
-- Access that ends on a date, and share links that end on a date.
+- Access that ends on a date, a password on a link, and uploading by a link.
 - Asking someone for a file with a due date.
 - Splitting and merging PDFs, and spreadsheets.
 - One press to make a bill, a task or a product from a file.
@@ -138,7 +148,7 @@ Good to know, all of it how dms works:
 
 - A manager can change who is in an access group, and so open any folder.
 - A folder and a file in it keep names unique, also among files you cannot
-  see: a second `scan.pdf` in the Inbox is refused, one by mail is numbered.
+  see. Typing a name that is taken is refused.
 - The path of a file names the folders above it, also when you cannot open
   those.
 - The small picture on a file card is the person who made the file, not its
@@ -180,6 +190,7 @@ memory, records every call, and can be told to fail.
 |---|---|
 | `pan_documents/` | The Odoo module (technical name `pan_documents`) |
 | `tools/ci_test.sh` | Installs the module with Sales and Project in a fresh database, runs its tests and OCA dms's, then uninstalls it and checks the uninstall was clean. Docker by default; `ODOO_SRC=` for a local Odoo |
+| `tools/e2e/run.sh` | Works through [the scenarios](docs/SCENARIOS.md) over HTTP and in a browser (Node, Playwright) against a throwaway Odoo with demo data |
 | `tools/ci_version_bump.sh` | Fails when the module changed and its version did not go up |
 | `docs/screenshots/` | The screens above, from a seeded database |
 
@@ -207,7 +218,8 @@ kept closed:
   Documents managers.
 - With more than one company, what is for one company goes to a storage of
   that company, with the same folders.
-- Links that would open more than before end, and `documents@` takes no mail
+- Links that would open more than before end, those past their date and of
+  archived files too, and `documents@` takes no mail
   until a manager chooses who may send there.
 
 Installing it again finds its own storages, folders and access groups, also

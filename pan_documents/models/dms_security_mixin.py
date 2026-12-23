@@ -13,6 +13,7 @@ does not pass through here.
 from odoo import Command, api, fields, models
 from odoo.exceptions import AccessError
 from odoo.fields import Domain
+from odoo.tools import format_date
 
 X2MANY = ("one2many", "many2many")
 # Made together with a new folder, such as the files of a folder that is copied.
@@ -29,6 +30,38 @@ class DmsSecurityMixin(models.AbstractModel):
         default=lambda self: self._pan_working_company(),
         help="Only people of this company can open it. Empty: people of every company.",
     )
+
+    pan_link_until = fields.Date(
+        string="Link ends on",
+        copy=False,
+        help="The last day the link opens this. Empty: until you stop sharing.",
+    )
+
+    # -- links -------------------------------------------------------------
+
+    def _pan_link_runs(self):
+        """Whether the link of this one opens it today."""
+        self.ensure_one()
+        until = self.sudo().pan_link_until
+        return not until or until >= fields.Date.context_today(self)
+
+    def action_pan_stop_sharing(self):
+        """The link stops working. Sharing again makes another one."""
+        self.write({"access_token": False, "pan_link_until": False})
+
+    def _pan_warn_ended_link(self):
+        for one in self.filtered(lambda one: not one._pan_link_runs()):
+            one.access_warning = self.env._(
+                "This link ended on %s. Change that date to share it again.",
+                format_date(self.env, one.pan_link_until),
+            )
+
+    @api.model
+    def _get_thread_with_access(
+        self, thread_id, *, hash=None, pid=None, token=None, **kwargs
+    ):
+        """A link opens the file, not what colleagues say about it."""
+        return super()._get_thread_with_access(thread_id, **kwargs)
 
     # -- who decides who gets in -------------------------------------------
 
