@@ -75,11 +75,15 @@ Added here:
   A visitor with the link reads and downloads; the messages of colleagues stay
   inside. An archived file is closed. A link can end on a date (*Link ends on*,
   under Access Information), and *Stop Sharing* closes it now: sharing again
-  makes another link.
+  makes another link. A link also ends when someone loses access to what it is
+  for: the file or folder moves to a more closed folder, gets *Only for*, other
+  groups or another company, or a folder above it does. A note on it says so.
 - **Files keep coming in.** A file with a name that is taken, or that dms does
   not take, gets another name: a second `scan.pdf` becomes `scan(1).pdf`, by
   upload, mail, chatter and portal alike. In dms the message or mail it came
-  with was refused. A picture Odoo cannot read gets an icon.
+  with was refused. A picture Odoo cannot read gets an icon. An attachment that
+  is too large, or of a type that is not allowed, stays out of Documents: the
+  mail or message keeps it, and a note names it.
 - **An upload that says what went wrong.** Files go one by one. One that is
   too large or did not arrive is named, and the others are in.
 - **More than one company.** `Company`, `Inbox` and `Purchases` are shared,
@@ -136,7 +140,8 @@ What someone used to Odoo Enterprise's Documents will miss:
 
 - Sharing one file, or a folder, with one person from the file itself.
   Access is given per folder through access groups.
-- Access that ends on a date, a password on a link, and uploading by a link.
+- Access for a colleague that ends on a date (a link can), a password on a
+  link, and uploading by a link.
 - Asking someone for a file with a due date.
 - Splitting and merging PDFs, and spreadsheets.
 - One press to make a bill, a task or a product from a file.
@@ -218,9 +223,8 @@ kept closed:
   Documents managers.
 - With more than one company, what is for one company goes to a storage of
   that company, with the same folders.
-- Links that would open more than before end, those past their date and of
-  archived files too, and `documents@` takes no mail
-  until a manager chooses who may send there.
+- Every link to a file or folder ends. Share again what should stay shared.
+- `documents@` takes no mail until a manager chooses who may send there.
 
 Installing it again finds its own storages, folders and access groups, also
 renamed, opens the folders of records as before and puts the *Only for* files

@@ -6,7 +6,8 @@ from odoo import api, fields, models
 from odoo.addons.dms.tools.file import check_name
 from odoo.addons.mail.tools.alias_error import AliasError
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.fields import Command
+
+from .dms_security_mixin import ids_after
 
 _logger = logging.getLogger(__name__)
 
@@ -21,25 +22,6 @@ ACCESS_FIELDS = {
     "res_model",
 }
 OPERATIONS = ("read", "create", "write", "unlink")
-
-
-def ids_after(commands, ids=()):
-    """The ids these x2many commands leave, or None when they make or change
-    records themselves."""
-    ids = set(ids)
-    for command in commands or []:
-        kind, *rest = (
-            command if isinstance(command, (list, tuple)) else (Command.LINK, command)
-        )
-        if kind == Command.LINK:
-            ids.add(rest[0])
-        elif kind == Command.UNLINK:
-            ids.discard(rest[0])
-        elif kind in (Command.CLEAR, Command.SET):
-            ids = set(rest[1]) if kind == Command.SET else set()
-        else:
-            return None
-    return ids
 
 
 class DmsDirectory(models.Model):
@@ -181,7 +163,24 @@ class DmsDirectory(models.Model):
                     )
                 )
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        self._pan_check_follows(vals_list)
+        return super().create(vals_list)
+
+    def _pan_with_link(self):
+        inside = [("id", "child_of", self.ids), ("access_token", "!=", False)]
+        files = [("directory_id", "child_of", self.ids), ("access_token", "!=", False)]
+        File = self.env["dms.file"].sudo().with_context(active_test=False)
+        return [self.sudo().search(inside), File.search(files)]
+
     def write(self, vals):
+        self._pan_check_follows_now(vals)
+        closing = {"parent_id", "group_ids", "inherit_group_ids", "pan_company_id"}
+        with self._pan_ends_links(closing & set(vals)):
+            return self._pan_write(vals)
+
+    def _pan_write(self, vals):
         self._pan_check_access_values(vals)
         moved = "parent_id" in vals
         before = {}
@@ -253,7 +252,7 @@ class DmsDirectory(models.Model):
     @api.model
     def _pan_of_link(self, access_token):
         """The folder this is the link of, if it did not end."""
-        if not access_token:
+        if not access_token or "\0" in access_token:
             return self.browse()
         folder = self.sudo().search([("access_token", "=", access_token)], limit=1)
         return folder.filtered(lambda f: f._pan_link_runs())
@@ -352,11 +351,23 @@ class DmsDirectory(models.Model):
                 self.id,
             )
             return
-        # One file with a name dms does not take would stop the whole mail.
+        # One file dms does not take would stop the whole mail.
         folder = self.with_context(pan_free_names=True)
-        return super(DmsDirectory, folder)._process_message(
-            msg_dict, extra_values=extra_values
+        File = self.env["dms.file"].sudo()
+        taken, left = [], []
+        for attachment in msg_dict["attachments"]:
+            content = attachment.content
+            content = content.encode() if isinstance(content, str) else content
+            why = File._pan_not_taken(attachment.fname, len(content), content=content)
+            if why:
+                left.append((attachment.fname, why))
+            else:
+                taken.append(attachment)
+        res = super(DmsDirectory, folder)._process_message(
+            dict(msg_dict, attachments=taken), extra_values=extra_values
         )
+        File._pan_log_left_out(self, left)
+        return res
 
     def _alias_get_error(self, message, message_dict, alias):
         """The documents@ address takes mail from colleagues only.

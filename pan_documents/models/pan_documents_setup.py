@@ -452,7 +452,9 @@ class PanDocumentsSetup(models.AbstractModel):
         )
         files = self.env["dms.file"].sudo().with_context(active_test=False)
         have = files.search([("directory_id", "in", folder.ids)])
-        missing = attachments - have.attachment_id
+        missing = (attachments - have.attachment_id).filtered(
+            lambda a: not files._pan_not_taken(a.name, a.file_size, a.mimetype)
+        )
         if not missing or not folder:
             return
         self._pan_one_at_a_time(folder[:1])

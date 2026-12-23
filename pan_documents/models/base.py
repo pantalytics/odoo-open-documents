@@ -37,6 +37,41 @@ class Base(models.AbstractModel):
             Setup._pan_rename_folders(self)
         return res
 
+    @api.model
+    def _pan_check_typed(self, values, now=None):
+        """A form can name only folders its user can open, or the one it had."""
+        for name, value in values.items():
+            field = self._fields.get(name)
+            if not field or not value:
+                continue
+            if field.type in ("one2many", "many2many"):
+                Model = self.env[field.comodel_name]
+                for command in value if isinstance(value, (list, tuple)) else ():
+                    if (
+                        isinstance(command, (list, tuple))
+                        and len(command) == 3
+                        and isinstance(command[2], dict)
+                    ):
+                        line = command[1] if isinstance(command[1], int) else False
+                        Model._pan_check_typed(command[2], Model.browse(line or []))
+            elif (
+                field.type == "many2one"
+                and field.comodel_name == "dms.directory"
+                and name != "root_directory_id"
+            ):
+                if isinstance(value, dict):
+                    value = value.get("id")
+                elif isinstance(value, (list, tuple)):
+                    value = value[0]
+                folder = self.env["dms.directory"].browse(value or []).exists()
+                if not now or now.sudo()[name] != folder.sudo():
+                    folder.check_access("read")
+
+    def onchange(self, values, field_names, fields_spec):
+        if not self.env.su:
+            self._pan_check_typed(values, self)
+        return super().onchange(values, field_names, fields_spec)
+
     def action_pan_documents(self):
         """The Documents button: the record's files, its folder ready."""
         self.ensure_one()

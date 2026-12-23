@@ -10,6 +10,8 @@ inherited access; a folder shared on purpose goes by access token, which
 does not pass through here.
 """
 
+from contextlib import contextmanager
+
 from odoo import Command, api, fields, models
 from odoo.exceptions import AccessError
 from odoo.fields import Domain
@@ -18,6 +20,27 @@ from odoo.tools import format_date
 X2MANY = ("one2many", "many2many")
 # Made together with a new folder, such as the files of a folder that is copied.
 MADE_ALONG = {"child_directory_ids", "file_ids"}
+# These follow from the folder too, though not every one is a related field.
+FOLLOWS = {"complete_name", "parent_path", "root_directory_id"}
+
+
+def ids_after(commands, ids=()):
+    """The ids these x2many commands leave, or None when they make or change
+    records themselves."""
+    ids = set(ids)
+    for command in commands or []:
+        kind, *rest = (
+            command if isinstance(command, (list, tuple)) else (Command.LINK, command)
+        )
+        if kind == Command.LINK:
+            ids.add(rest[0])
+        elif kind == Command.UNLINK:
+            ids.discard(rest[0])
+        elif kind in (Command.CLEAR, Command.SET):
+            ids = set(rest[1]) if kind == Command.SET else set()
+        else:
+            return None
+    return ids
 
 
 class DmsSecurityMixin(models.AbstractModel):
@@ -48,6 +71,43 @@ class DmsSecurityMixin(models.AbstractModel):
     def action_pan_stop_sharing(self):
         """The link stops working. Sharing again makes another one."""
         self.write({"access_token": False, "pan_link_until": False})
+
+    def _pan_audience(self):
+        """(ids of the people who can open it, company it is for or False,
+        whether it is in the folder of a record, which no link opens)"""
+        self.ensure_one()
+        one = self.sudo()
+        folder = one if one._name == "dms.directory" else one[one._directory_field]
+        people = set(folder.complete_group_ids.users.ids)
+        company = one.pan_company_id or one.storage_id.company_id
+        if self._pan_one_company():
+            company = company.browse()
+        return people, company.id, folder.storage_id.pan_role == "records"
+
+    @api.model
+    def _pan_closed_further(self, before, after):
+        return bool(
+            before[0] - after[0]
+            or (after[1] and after[1] != before[1])
+            or (after[2] and not before[2])
+        )
+
+    def _pan_with_link(self):
+        """What has a link here: these, and for a folder all that is in it."""
+        return [self.sudo().filtered("access_token")]
+
+    @contextmanager
+    def _pan_ends_links(self, changes=True):
+        """A link ends when its file or folder closes for someone meanwhile."""
+        shared = self._pan_with_link() if changes else []
+        before = {one: one._pan_audience() for records in shared for one in records}
+        yield
+        for one, audience in before.items():
+            if one.exists().access_token and self._pan_closed_further(
+                audience, one._pan_audience()
+            ):
+                one.write({"access_token": False, "pan_link_until": False})
+                one._message_log(body=self.env._("Link ended: access changed."))
 
     def _pan_warn_ended_link(self):
         for one in self.filtered(lambda one: not one._pan_link_runs()):
@@ -104,6 +164,7 @@ class DmsSecurityMixin(models.AbstractModel):
             if kind in (Command.UNLINK, Command.CLEAR):
                 continue
             if kind == Command.CREATE and field.name in MADE_ALONG:
+                Model._pan_check_follows([command[2]])
                 Model._pan_check_values([command[2]])
                 continue
             if kind in (Command.LINK, Command.SET):
@@ -119,6 +180,83 @@ class DmsSecurityMixin(models.AbstractModel):
                     field.name,
                 )
             )
+
+    # -- what follows from the folder ----------------------------------------
+
+    @api.model
+    def _pan_follows(self, name):
+        """Whether nobody fills this in: it follows from the folder or the
+        content. A link is made by sharing."""
+        field = self._fields.get(name)
+        return name in FOLLOWS or bool(
+            field
+            and field.store
+            and field.readonly
+            and (field.related or field.compute)
+        )
+
+    @api.model
+    def _pan_refuse_follows(self, names):
+        if "access_token" in names:
+            raise AccessError(self.env._("A link is made with Share, not typed."))
+        if names:
+            raise AccessError(
+                self.env._(
+                    "These follow from the folder: %s. Leave them out.",
+                    ", ".join(sorted(names)),
+                )
+            )
+
+    @api.model
+    def _pan_check_follows(self, vals_list):
+        """For new ones. Superuser may: dms and a migration know what they do."""
+        if not self.env.su:
+            self._pan_refuse_follows(
+                {
+                    name
+                    for vals in vals_list
+                    for name, value in vals.items()
+                    if self._pan_follows(name) or (name == "access_token" and value)
+                }
+            )
+
+    def _pan_check_follows_now(self, vals):
+        """Writing what is there already is no change."""
+        if self.env.su:
+            return
+        changed = set()
+        for name, value in vals.items():
+            if name == "access_token":
+                same = not value
+            elif self._pan_follows(name):
+                field = self._fields[name]
+                same = all(
+                    ids_after(value, one[name].ids) == set(one[name].ids)
+                    if field.type in X2MANY
+                    else (field.convert_to_write(one[name], one) or False)
+                    == (value or False)
+                    for one in self.sudo()
+                )
+            else:
+                continue
+            if not same:
+                changed.add(name)
+        self._pan_refuse_follows(changed)
+
+    @api.model
+    def default_get(self, fields):
+        """No default for what follows from the folder or for a link, and no
+        folder the user cannot open."""
+        res = super().default_get(fields)
+        for name in list(res):
+            if name == "access_token" or self._pan_follows(name):
+                del res[name]
+        above = res.get(self._directory_field)
+        if above and not self.env.su:
+            folder = self.env["dms.directory"].browse(above)
+            if folder.exists() and not folder.has_access("read"):
+                res[self._directory_field] = False
+        return res
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -155,7 +293,11 @@ class DmsSecurityMixin(models.AbstractModel):
     def copy_data(self, default=None):
         """A copy of what has no company is not open to every company because
         of that: what is in a record's folder has none, and follows the record."""
-        vals_list = super().copy_data(default=default)
+        self._pan_check_typed(default or {})
+        vals_list = [
+            {name: value for name, value in vals.items() if not self._pan_follows(name)}
+            for vals in super().copy_data(default=default)
+        ]
         if "pan_company_id" not in (default or {}):
             after = self._pan_companies_after_records()
             for one, vals in zip(self, vals_list, strict=True):

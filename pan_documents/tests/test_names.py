@@ -9,6 +9,7 @@ from odoo.exceptions import ValidationError
 from odoo.http import Request
 from odoo.tests import HttpCase, new_test_user, tagged
 
+from ..models.dms_file import numbered_name
 from .common import DocumentsCase
 
 BROKEN_PNG = bytes.fromhex("89504e470d0a1a0a00")
@@ -46,6 +47,78 @@ class TestNames(DocumentsCase):
         long = [name for name in names if name.startswith("xxx")]
         self.assertTrue(long[0].endswith("x.pdf"))
         self.assertLessEqual(len(long[0]), 200)
+
+    def test_a_long_name_with_a_number(self):
+        self.assertEqual(numbered_name("a.txt", {"a.txt"}), "a(1).txt")
+        for name in ("n" * 251 + ".txt", "é" * 125 + "1.txt", "x." + "y" * 253):
+            self.assertEqual(len(name.encode()), 255)
+            taken = {name}
+            for _ in range(12):
+                free = numbered_name(name, taken)
+                self.assertNotIn(free, taken)
+                self.assertLessEqual(len(free.encode()), 255)
+                taken.add(free)
+            self.assertTrue(name.endswith(".txt") == free.endswith("(12).txt"))
+
+    def test_a_copied_folder_with_numbered_files(self):
+        top = self.folder("purchases")
+        folder = self.Directory.create({"name": "Scans", "parent_id": top.id})
+        for name in ("scan.pdf", "scan(1).pdf", "n" * 251 + ".pdf"):
+            values = {"name": name, "directory_id": folder.id, "content": "eA=="}
+            self.File.create(values)
+        self.assertEqual(len(folder.copy().file_ids), 3)
+
+    def test_restored_with_the_longest_name(self):
+        name = "n" * 251 + ".txt"
+        folder = self.folder("purchases")
+        values = {"name": name, "directory_id": folder.id, "content": "eA=="}
+        old = self.File.create(values)
+        old.action_archive()
+        self.env.invalidate_all()
+        self.File.create(values)
+        old.action_unarchive()
+        self.assertTrue(old.name.endswith("n(1).txt"))
+
+    def left_out(self):
+        notes = " ".join(self.partner.message_ids.mapped("body"))
+        return notes.count("Not in Documents:"), notes
+
+    def test_what_dms_does_not_take_stops_no_message(self):
+        params = self.env["ir.config_parameter"]
+        params.set_param("dms.binary_max_size", 1)
+        params.set_param("dms.forbidden_extensions", "exe, bat")
+        message = self.partner.message_post(
+            body="Look",
+            attachments=[
+                ("film.mp4", b"x" * (1024 * 1024 + 1)),
+                ("SETUP.EXE", b"x"),
+                ("small.txt", b"x"),
+            ],
+        )
+        self.assertEqual(len(message.attachment_ids), 3)
+        self.assertEqual(self.names(), ["small.txt"])
+        count, notes = self.left_out()
+        self.assertEqual(count, 2)
+        self.assertIn("film.mp4", notes)
+        self.assertIn("SETUP.EXE", notes)
+        # Nor does it stop the Documents button.
+        self.partner.action_pan_documents()
+        self.assertEqual(self.names(), ["small.txt"])
+
+    def test_an_attachment_from_the_composer(self):
+        self.env["ir.config_parameter"].set_param("dms.forbidden_extensions", "exe")
+        attachment = self.env["ir.attachment"].create(
+            {
+                "name": "setup.exe",
+                "raw": b"x",
+                "res_model": "mail.compose.message",
+                "res_id": 0,
+            }
+        )
+        message = self.partner.message_post(body="x", attachment_ids=attachment.ids)
+        self.assertEqual(message.attachment_ids, attachment)
+        self.assertEqual(attachment.res_id, self.partner.id)
+        self.assertEqual(self.left_out()[0], 1)
 
     def test_the_attachment_keeps_its_name(self):
         self.post("INV/2026/0001.pdf")

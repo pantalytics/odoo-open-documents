@@ -120,6 +120,28 @@ class TestMailIn(DocumentsCase):
         found = self.File.search([("directory_id", "=", self.inbox.id)])
         self.assertEqual(len(found), len(files), found.mapped("name"))
 
+    def test_what_dms_does_not_take_stops_no_mail(self):
+        params = self.env["ir.config_parameter"]
+        params.set_param("dms.binary_max_size", 1)
+        params.set_param("dms.forbidden_extensions", "exe")
+        files = [
+            ("film.mp4", b"x" * (1024 * 1024 + 1)),
+            ("setup.exe", b"x"),
+            ("small.txt", b"x"),
+        ]
+        parsed = self.env["mail.thread"].message_parse(
+            self.message("scan@ours.example", files)
+        )
+        parsed["author_id"] = self.colleague.partner_id.id
+        self.inbox._process_message(parsed)
+        found = self.File.search([("directory_id", "=", self.inbox.id)])
+        self.assertEqual(found.mapped("name"), ["small.txt"])
+        # The mail itself keeps them all.
+        self.assertEqual(len(parsed["attachments"]), 3)
+        notes = " ".join(self.inbox.message_ids.mapped("body"))
+        self.assertIn("Not in Documents: film.mp4", notes)
+        self.assertIn("Not in Documents: setup.exe", notes)
+
     def test_the_same_mail_twice(self):
         files = [("once.txt", b"x")]
         self.mail("scan@ours.example", files)

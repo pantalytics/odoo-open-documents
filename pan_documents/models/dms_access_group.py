@@ -44,6 +44,12 @@ class DmsAccessGroup(models.Model):
             )
         return super()._check_access(operation)
 
+    def unlink(self):
+        """The folders it opened close for its people."""
+        below = self.sudo().search([("id", "child_of", self.ids)])
+        with below.directory_ids._pan_ends_links():
+            return super().unlink()
+
     @api.ondelete(at_uninstall=False)
     def _unlink_except_only_for(self):
         """A file that is only for this group would be open to the whole folder."""

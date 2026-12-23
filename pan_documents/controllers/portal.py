@@ -32,7 +32,8 @@ class PanDocumentsPortal(CustomerPortal):
         """A link has nothing to download: go where it points. An empty file
         is a download of nothing."""
         dms_file = self._dms_check_access("dms.file", dms_file_id, access_token)
-        if dms_file and not dms_file.content:
+        # Whoever is past the line above can open it.
+        if dms_file and not dms_file.sudo().content:
             if dms_file.sudo().pan_url:
                 return request.redirect(dms_file.sudo().pan_url, local=False)
             headers = [

@@ -26,15 +26,21 @@ NUMBER = re.compile(r"\(\d+\)$")
 
 
 def numbered_name(name, taken):
-    """`name`, or the first of name(1), name(2) that is not taken."""
+    """`name`, or the first of name(1), name(2) that is not taken. In 255 bytes,
+    the longest name a file can have: a long one loses its last letters."""
     if name not in taken:
         return name
     stem, extension = os.path.splitext(name)
-    stem = NUMBER.sub("", stem)
+    if len(extension.encode()) > 20:
+        stem, extension = name, ""
+    stem = NUMBER.sub("", stem).encode()
     number = 1
-    while (free := f"{stem}({number}){extension}") in taken:
+    while True:
+        end = f"({number}){extension}"
+        free = stem[: 255 - len(end.encode())].decode(errors="ignore") + end
+        if free not in taken:
+            return free
         number += 1
-    return free
 
 
 class DmsFile(models.Model):
@@ -198,7 +204,7 @@ class DmsFile(models.Model):
         folder when everyone who can open that folder can open this file.
         No link opens a file in the folder of a record, or an archived one."""
         dms_file = self.sudo()
-        if not access_token or not dms_file.exists().active:
+        if not access_token or "\0" in access_token or not dms_file.exists().active:
             return False
         folder = dms_file.directory_id
         if folder.storage_id.pan_role == "records":
@@ -247,6 +253,45 @@ class DmsFile(models.Model):
             super(DmsFile, sudo_file)._compute_content()
             dms_file.content = sudo_file.content
         return super(DmsFile, self - linked)._compute_content()
+
+    def _pan_audience(self):
+        people, company, of_record = super()._pan_audience()
+        only_for = self.sudo().pan_access_group_ids
+        if only_for:
+            people &= set(only_for.users.ids)
+        return people, company, of_record
+
+    @api.model
+    def search_panel_select_multi_range(self, field_name, **kwargs):
+        """The tags and categories of the files the user can open, no others."""
+        if field_name not in ("tag_ids", "category_id"):
+            return super().search_panel_select_multi_range(field_name, **kwargs)
+        operator, folder = self._search_panel_directory(**kwargs)
+        domain = [("directory_id", operator, folder)] if folder else []
+        counts = {
+            value: count
+            for value, count in self._read_group(domain, [field_name], ["__count"])
+            if value
+        }
+        if field_name == "category_id":
+            used = [("id", "in", [category.id for category in counts])]
+            kwargs["comodel_domain"] = Domain(kwargs.get("comodel_domain") or []) & (
+                Domain(used)
+            )
+            return super().search_panel_select_multi_range(field_name, **kwargs)
+        tags = self.env["dms.tag"].union(*counts).filtered("category_id")
+        return [
+            {
+                "id": tag.id,
+                "name": tag.name,
+                "group_id": tag.category_id.id,
+                "group_name": tag.category_id.name,
+                "count": counts[tag],
+            }
+            for tag in tags.sorted(
+                lambda t: (t.category_id.name, t.category_id.id, t.name, t.id)
+            )
+        ]
 
     def _pan_check_attachment(self, vals_list):
         """Pointing a file at an attachment shows its content to everyone who
@@ -333,9 +378,17 @@ class DmsFile(models.Model):
         return vals
 
     def copy_data(self, default=None):
-        """A copy has its own content, also when the file is an attachment."""
+        """A copy has its own content, also when the file is an attachment, and
+        a name no other has, also when a whole folder is copied."""
         vals_list = super().copy_data(default)
+        taken = {}
         for dms_file, vals in zip(self, vals_list, strict=True):
+            folder = dms_file.sudo().directory_id
+            folder = folder.browse(vals.get("directory_id") or folder.id)
+            if folder not in taken:
+                taken[folder] = set(folder.file_ids.mapped("name"))
+            vals["name"] = numbered_name(dms_file.name, taken[folder])
+            taken[folder].add(vals["name"])
             if vals.get("attachment_id") and "attachment_id" not in (default or {}):
                 del vals["attachment_id"]
                 vals["content"] = dms_file.with_context(bin_size=False).content
@@ -439,6 +492,31 @@ class DmsFile(models.Model):
             except UserError:
                 one.image_1920 = False
 
+    # -- what dms does not take ------------------------------------------
+
+    @api.model
+    def _pan_not_taken(self, name, size, mimetype=None, content=None):
+        """Why dms refuses a file like this one, or None."""
+        limit = self._get_binary_max_size()
+        if limit > 0 and size > limit * 1024 * 1024:
+            return self.env._("larger than %s MB", limit)
+        extension = guess_extension(name, mimetype, content)
+        if extension and extension in self._get_forbidden_extensions():
+            return self.env._("this type of file is not allowed")
+        return None
+
+    @api.model
+    def _pan_log_left_out(self, record, left):
+        """Say on the record which files, [(name, why)], are not in Documents."""
+        if left and hasattr(record, "_message_log"):
+            record = record.sudo()
+            for name, why in left:
+                record._message_log(
+                    body=self.env._(
+                        "Not in Documents: %(name)s (%(why)s).", name=name, why=why
+                    )
+                )
+
     # -- names -----------------------------------------------------------
 
     @api.model
@@ -457,10 +535,25 @@ class DmsFile(models.Model):
                     [folder_id or None],
                 )
                 taken[folder_id] = {name for (name,) in self.env.cr.fetchall()}
+                if folder_id and self.env.context.get("pan_upload"):
+                    taken[folder_id] |= self._pan_names_just_added(folder_id)
             name = numbered_name(clean(vals.get("name"), "file"), taken[folder_id])
             taken[folder_id].add(name)
             out.append(dict(vals, name=name))
         return out
+
+    @api.model
+    def _pan_names_just_added(self, folder_id):
+        """The names in a folder now. Uploads into it wait for each other, and
+        this transaction does not see what one that was busy has added since."""
+        lock = "SELECT pg_advisory_xact_lock(hashtext('pan_documents.upload'), %s)"
+        self.env.cr.execute(lock, [folder_id])
+        with self.env.registry.cursor() as cr:
+            cr.execute(
+                "SELECT name FROM dms_file WHERE directory_id = %s AND active",
+                [folder_id],
+            )
+            return {name for (name,) in cr.fetchall()}
 
     @api.constrains("name", "directory_id")
     def _check_name(self):
@@ -488,6 +581,7 @@ class DmsFile(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        self._pan_check_follows(vals_list)
         if self.env.context.get("pan_free_names"):
             self = self.with_context(pan_free_names=False)
             vals_list = self._pan_free_names(vals_list)
@@ -532,6 +626,12 @@ class DmsFile(models.Model):
                     dms_file._pan_echo({"pan_remote_ref": ref})
 
     def write(self, vals):
+        self._pan_check_follows_now(vals)
+        closing = {"directory_id", "pan_access_group_ids", "pan_company_id"}
+        with self._pan_ends_links(closing & set(vals)):
+            return self._pan_write(vals)
+
+    def _pan_write(self, vals):
         self._pan_check_attachment([vals])
         if self.env.context.get("pan_provider_echo"):
             return super().write(vals)
