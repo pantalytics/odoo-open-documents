@@ -17,6 +17,7 @@ from odoo.addons.dms.tools.file import check_name, guess_extension
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Domain
 from odoo.tools import consteq, human_size
+from odoo.tools.constants import PREFETCH_MAX
 
 _logger = logging.getLogger(__name__)
 
@@ -164,6 +165,14 @@ class DmsFile(models.Model):
         return super(DmsFile, self - links)._compute_extension()
 
     # -- access ----------------------------------------------------------
+
+    def check_access(self, operation):
+        """In batches: above PREFETCH_MAX files, the look at their folders in dms
+        asks for this check again, without end."""
+        if len(self) <= PREFETCH_MAX:
+            return super().check_access(operation)
+        for start in range(0, len(self), PREFETCH_MAX):
+            self[start : start + PREFETCH_MAX].check_access(operation)
 
     @api.model
     def _get_permission_domain(self, operator, value, operation):

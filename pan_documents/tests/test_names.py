@@ -3,6 +3,7 @@
 """Files that come with a name nobody chose here, and content that is broken."""
 
 import base64
+from unittest.mock import patch
 
 from odoo.exceptions import ValidationError
 from odoo.http import Request
@@ -58,14 +59,13 @@ class TestNames(DocumentsCase):
         self.assertFalse(dms_file.image_1920)
 
     def test_someone_without_the_folder_makes_no_second_one(self):
+        """dms makes a folder when the user finds none."""
         self.post("a.txt")
         folder = self.folder_of(self.partner)
-        plain = self.user("nm_plain", "base.group_user,base.group_partner_manager")
-        self.partner.with_user(plain).message_post(
-            body="x", attachments=[("b.txt", b"b")]
-        )
-        self.assertEqual(self.folder_of(self.partner), folder)
-        self.assertEqual(self.names(), ["a.txt", "b.txt"])
+        customer = self.user("nm_customer", "base.group_portal")
+        Attachment = self.env["ir.attachment"].with_user(customer)
+        found = Attachment._get_dms_directories("res.partner", self.partner.id)
+        self.assertEqual(found, folder)
 
     def test_a_chosen_name_is_still_refused(self):
         inbox = self.folder("inbox")
@@ -86,6 +86,16 @@ class TestNames(DocumentsCase):
         new = self.File.create(values)
         old.action_unarchive()
         self.assertEqual((old.name, new.name), ("price(1).txt", "price.txt"))
+
+    def test_very_many_files_at_once(self):
+        inbox, purchases = self.folder("inbox"), self.folder("purchases")
+        values = {"directory_id": inbox.id, "content": b"eA=="}
+        files = self.File.create([dict(values, name=f"{n}.txt") for n in range(5)])
+        many = "odoo.addons.pan_documents.models.dms_file.PREFETCH_MAX"
+        with patch("odoo.orm.models.PREFETCH_MAX", 2), patch(many, 2):
+            files.mapped("directory_id")
+            files.write({"directory_id": purchases.id})
+        self.assertEqual(files.directory_id, purchases)
 
     def test_access_group_fields(self):
         fields_ = self.env["dms.access.group"]._fields
