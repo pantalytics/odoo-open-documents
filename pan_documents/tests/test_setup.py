@@ -4,7 +4,9 @@ import base64
 from unittest.mock import patch
 
 from odoo.exceptions import UserError, ValidationError
+from odoo.modules.module import load_script
 from odoo.tests import new_test_user
+from odoo.tools import file_path
 
 from .common import DocumentsCase
 
@@ -79,6 +81,33 @@ class TestSetup(DocumentsCase):
             self.assertEqual(view.model, model)
             arch = self.env[model].get_view(view_type="form")["arch"]
             self.assertIn("action_pan_documents", arch)
+
+    def test_the_button_is_for_the_app(self):
+        """A colleague without the Documents app has no button that fails."""
+        for groups, shown in (
+            ("base.group_user", False),
+            ("base.group_user,dms.group_dms_user", True),
+        ):
+            user = self.user(f"button_{shown}", groups)
+            Partner = self.env["res.partner"].with_user(user)
+            arch = Partner.get_view(view_type="form")["arch"]
+            self.assertEqual("action_pan_documents" in arch, shown)
+
+    def test_the_button_of_an_earlier_version(self):
+        view = self.env.ref("pan_documents.button_res_partner")
+        ours = 'groups="dms.group_dms_user"'
+        view.arch_db = view.arch_db.replace(ours, 'groups="base.group_user"')
+        path = "pan_documents/migrations/19.0.1.7.0/post-migrate.py"
+        self.env.flush_all()
+        # The app of a button may be loaded after this one.
+        self.env.cr.execute(
+            "UPDATE ir_ui_view SET model = 'not.loaded' WHERE id = %s", [view.id]
+        )
+        migration = load_script(file_path(path), "pan_button")
+        migration.migrate(self.env.cr, "19.0.1.6.0")
+        self.env.invalidate_all()
+        self.assertIn(ours, view.arch_db)
+        self.assertNotIn("base.group_user", view.arch_db)
 
     def test_ensure_is_idempotent(self):
         counts = [

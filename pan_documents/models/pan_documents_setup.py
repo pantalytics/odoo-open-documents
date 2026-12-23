@@ -72,7 +72,7 @@ MADE = "pan_documents.made"  # what the setup made once: see _pan_once
 BUTTON_ARCH = """<data>
     <xpath expr="//div[@name='button_box']" position="inside">
         <button name="action_pan_documents" type="object" class="oe_stat_button"
-                icon="fa-folder-open" string="Documents" groups="base.group_user"/>
+                icon="fa-folder-open" string="Documents" groups="dms.group_dms_user"/>
     </xpath>
 </data>"""
 

@@ -1,6 +1,6 @@
 # Copyright 2026 Pantalytics
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
-from odoo import api, models
+from odoo import Command, api, models
 from odoo.exceptions import AccessError, UserError
 
 from .pan_documents_setup import RECORD_FOLDERS
@@ -39,37 +39,65 @@ class Base(models.AbstractModel):
 
     @api.model
     def _pan_check_typed(self, values, now=None):
-        """A form can name only folders its user can open, or the one it had."""
+        """A form can name only folders and files its user can open, or those
+        it had. Everything a folder or file names is looked at. Gives the
+        values without what is computed there: that follows by itself."""
+        ours = self._name in ("dms.directory", "dms.file")
+        kept = {}
         for name, value in values.items():
             field = self._fields.get(name)
+            if ours and field and field.compute and self._pan_follows(name):
+                continue
+            kept[name] = value
             if not field or not value:
                 continue
+            theirs = field.comodel_name in ("dms.directory", "dms.file")
             if field.type in ("one2many", "many2many"):
                 Model = self.env[field.comodel_name]
+                commands, named = [], set()
                 for command in value if isinstance(value, (list, tuple)) else ():
-                    if (
-                        isinstance(command, (list, tuple))
-                        and len(command) == 3
-                        and isinstance(command[2], dict)
-                    ):
-                        line = command[1] if isinstance(command[1], int) else False
-                        Model._pan_check_typed(command[2], Model.browse(line or []))
-            elif (
-                field.type == "many2one"
-                and field.comodel_name == "dms.directory"
-                and name != "root_directory_id"
-            ):
+                    if not isinstance(command, (list, tuple)):
+                        commands.append(command)
+                        named.add(command if isinstance(command, int) else 0)
+                        continue
+                    kind, *rest = command
+                    if kind in (Command.UPDATE, Command.LINK):
+                        named.add(rest[0])
+                    elif kind == Command.SET:
+                        named.update(rest[1])
+                    if len(rest) == 2 and isinstance(rest[1], dict):
+                        line = rest[0] if isinstance(rest[0], int) else False
+                        line = Model.browse(line or [])
+                        command = (kind, rest[0], Model._pan_check_typed(rest[1], line))
+                    commands.append(command)
+                if theirs:
+                    ids = {one for one in named if one and isinstance(one, int)}
+                    ids -= set(now.sudo()[name].ids) if now else set()
+                    Model.browse(ids).exists().check_access("read")
+                kept[name] = commands
+            elif field.type == "many2one" and (ours or theirs):
                 if isinstance(value, dict):
                     value = value.get("id")
                 elif isinstance(value, (list, tuple)):
                     value = value[0]
-                folder = self.env["dms.directory"].browse(value or []).exists()
-                if not now or now.sudo()[name] != folder.sudo():
-                    folder.check_access("read")
+                one = self.env[field.comodel_name].browse(value or []).exists()
+                if not now or now.sudo()[name] != one.sudo():
+                    one.check_access("read")
+            elif field.type == "reference" and ours and isinstance(value, str):
+                model, _comma, number = value.partition(",")
+                if model in self.env and number.isdigit():
+                    one = self.env[model].browse(int(number)).exists()
+                    if not now or now.sudo()[name] != one.sudo():
+                        one.check_access("read")
+        return kept
 
     def onchange(self, values, field_names, fields_spec):
         if not self.env.su:
-            self._pan_check_typed(values, self)
+            typed = self._pan_check_typed(values, self)
+            names = [n for n in field_names if n in typed or n not in values]
+            if field_names and not names:
+                return {"value": {}}
+            values, field_names = typed, names
         return super().onchange(values, field_names, fields_spec)
 
     def action_pan_documents(self):

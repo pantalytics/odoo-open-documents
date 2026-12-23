@@ -1,3 +1,4 @@
+from . import pan_documents_fields
 from . import base
 from . import base_partner_merge
 from . import dms_access_group

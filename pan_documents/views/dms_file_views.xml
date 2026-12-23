@@ -34,6 +34,9 @@
                 <field name="pan_partner_id" />
                 <field name="pan_record_ref" options="{'no_create': True}" />
             </field>
+            <field name="locked_by" position="attributes">
+                <attribute name="readonly">1</attribute>
+            </field>
             <field name="locked_by" position="after">
                 <field
                     name="pan_link_until"

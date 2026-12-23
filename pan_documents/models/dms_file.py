@@ -46,6 +46,42 @@ def numbered_name(name, taken):
 class DmsFile(models.Model):
     _inherit = "dms.file"
 
+    _pan_user_fields = frozenset(
+        {
+            "name",
+            "active",
+            "content",
+            "directory_id",
+            "attachment_id",  # _pan_check_attachment: one the user can read
+            "category_id",
+            "tag_ids",
+            "color",
+            "image_1920",
+            "locked_by",  # _pan_check_lock: in one's own name
+            "pan_url",
+            "pan_owner_id",
+            "pan_partner_id",
+            "pan_record_ref",
+            "pan_access_group_ids",
+            "pan_link_until",
+            "pan_company_id",  # its own check: a manager, or the same
+            "activity_ids",
+            "activity_summary",
+            "activity_type_id",
+        }
+    )
+    _pan_follow_fields = frozenset(
+        {
+            "root_directory_id",
+            "size",
+            "checksum",
+            "content_file",
+            "content_binary",
+            "pan_remote_ref",
+            "pan_sync_error",
+        }
+    )
+
     # A link has no content; the form still asks for one or the other.
     content = fields.Binary(required=False)
     pan_url = fields.Char(
@@ -300,6 +336,16 @@ class DmsFile(models.Model):
         if ids and not self.env.su:
             self.env["ir.attachment"].browse(ids).check_access("read")
 
+    def _pan_check_lock(self, vals_list):
+        """One locks a file in one's own name."""
+        for vals in vals_list:
+            who = vals.get("locked_by")
+            if who and not self.env.su and who != self.env.uid:
+                if any(one.locked_by.id != who for one in self.sudo() or [self]):
+                    raise AccessError(
+                        self.env._("You can lock a file only in your own name.")
+                    )
+
     def _pan_check_destination(self):
         """Moving a file takes the right to add files where it goes to. dms
         asks only for write access to the file."""
@@ -368,6 +414,10 @@ class DmsFile(models.Model):
             dms_file.invalidate_recordset(["content_file", "content"])
             dms_file._pan_echo({"attachment_id": own})
 
+    def _inverse_content(self):
+        """The content is written; its size and checksum follow from it."""
+        return super(DmsFile, self.sudo())._inverse_content()
+
     def _update_content_vals(self, vals, binary):
         """New content of a file that is a record's attachment is new content
         of that attachment: the chatter shows the same file."""
@@ -389,8 +439,9 @@ class DmsFile(models.Model):
                 taken[folder] = set(folder.file_ids.mapped("name"))
             vals["name"] = numbered_name(dms_file.name, taken[folder])
             taken[folder].add(vals["name"])
-            if vals.get("attachment_id") and "attachment_id" not in (default or {}):
-                del vals["attachment_id"]
+            vals.pop("locked_by", None)
+            if "attachment_id" not in (default or {}):
+                vals.pop("attachment_id", None)
                 vals["content"] = dms_file.with_context(bin_size=False).content
         return vals_list
 
@@ -495,6 +546,20 @@ class DmsFile(models.Model):
     # -- what dms does not take ------------------------------------------
 
     @api.model
+    def _get_binary_max_size(self):
+        name = "dms.binary_max_size"
+        try:
+            return super()._get_binary_max_size()
+        except ValueError:
+            _logger.warning(
+                "Documents Pro: the setting %s is not a whole number of MB: %r. "
+                "25 is used.",
+                name,
+                self.env["ir.config_parameter"].sudo().get_param(name),
+            )
+            return 25
+
+    @api.model
     def _pan_not_taken(self, name, size, mimetype=None, content=None):
         """Why dms refuses a file like this one, or None."""
         limit = self._get_binary_max_size()
@@ -581,7 +646,8 @@ class DmsFile(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        self._pan_check_follows(vals_list)
+        self._pan_check_new(vals_list)
+        self._pan_check_lock(vals_list)
         if self.env.context.get("pan_free_names"):
             self = self.with_context(pan_free_names=False)
             vals_list = self._pan_free_names(vals_list)
@@ -626,7 +692,8 @@ class DmsFile(models.Model):
                     dms_file._pan_echo({"pan_remote_ref": ref})
 
     def write(self, vals):
-        self._pan_check_follows_now(vals)
+        self._pan_check_changed(vals)
+        self._pan_check_lock([vals])
         closing = {"directory_id", "pan_access_group_ids", "pan_company_id"}
         with self._pan_ends_links(closing & set(vals)):
             return self._pan_write(vals)

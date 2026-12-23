@@ -21,6 +21,17 @@ class DmsStorage(models.Model):
         "files stay in Odoo only.",
     )
 
+    def write(self, vals):
+        """A link ends when the whole storage closes for someone."""
+        closing = {"company_id", "inherit_access_from_parent_record"} & set(vals)
+        roots = self.env["dms.directory"].sudo().browse()
+        if closing:
+            roots = roots.search(
+                [("storage_id", "in", self.ids), ("is_root_directory", "=", True)]
+            )
+        with roots._pan_ends_links(closing):
+            return super().write(vals)
+
     @api.constrains("pan_provider_model")
     def _check_pan_provider_model(self):
         base = type(self.env["pan.documents.storage.provider"])

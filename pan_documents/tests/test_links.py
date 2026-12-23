@@ -133,6 +133,29 @@ class TestLinks(LinkCase):
         dms_file.action_unarchive()
         self.assertTrue(dms_file.check_access_token(token))
 
+    def test_a_storage_for_one_company(self):
+        """Every link in the storage ends, and not when it was for that
+        company already or opens again."""
+        other = self.env["res.company"].create({"name": "Second Company"})
+        storage = self.shared.storage_id
+        shared = (self.shared, self.open_sub, self.files[self.open_sub])
+        for own, company, ends in (
+            (False, other, True),
+            (False, self.env.company, True),
+            (self.env.company, self.env.company, False),
+            (self.env.company, other, True),
+        ):
+            self.shared.pan_company_id = own
+            for one in shared:
+                one.get_portal_url()
+            storage.company_id = company
+            for one in shared:
+                self.assertEqual(not one.access_token, ends, (own, company, one))
+            for one in shared:
+                one.get_portal_url()
+            storage.company_id = False
+            self.assertTrue(all(one.access_token for one in shared))
+
     def test_a_link_ends(self):
         dms_file = self.files[self.shared]
         today = fields.Date.context_today(dms_file)

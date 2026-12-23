@@ -179,6 +179,55 @@ class TestFollows(DocumentsCase):
             Directory.name_create("x")
             self.env.flush_all()
 
+    def test_a_form_shows_no_path_of_a_closed_folder(self):
+        """A form sends back what follows from the folder. That is worked out
+        again, not read from what it sends."""
+        other = self.env["res.company"].create({"name": "Second Company"})
+        away = self.Directory.create(
+            {
+                "name": "Payroll abroad",
+                "parent_id": self.folder("company").id,
+                "pan_company_id": other.id,
+            }
+        )
+        spec = {"root_directory_id": {"fields": {"display_name": {}}}}
+        spec |= {"complete_name": {}, "name": {}, "path_names": {}}
+        for closed in (self.closed, away):
+            for model in ("dms.directory", "dms.file"):
+                Model = self.env[model].with_user(self.maker)
+                fields = {n: s for n, s in spec.items() if n in Model._fields}
+                typed = {"name": "x", "root_directory_id": closed.id}
+                for names in (["name"], ["root_directory_id"], list(typed), []):
+                    got = Model.onchange(dict(typed), names, fields)
+                    self.assertNotIn("Payroll", str(got), (model, names))
+        tag = self.env["dms.tag"].with_user(self.maker)
+        got = tag.onchange(
+            {"file_ids": [Command.create(dict(typed))]},
+            ["file_ids"],
+            {"file_ids": {"fields": {"root_directory_id": spec["root_directory_id"]}}},
+        )
+        self.assertNotIn("Payroll", str(got))
+
+    def test_a_form_names_only_what_one_can_read(self):
+        """Also in the other fields of a folder or file."""
+        hidden = self.File.create(
+            {"name": "pay.txt", "directory_id": self.closed.id, "content": CONTENT}
+        )
+        category = self.env["dms.category"].with_user(self.maker)
+        spec = {"file_ids": {"fields": {"display_name": {}}}}
+        self.refused(
+            lambda: category.onchange(
+                {"file_ids": [Command.link(hidden.id)]}, ["file_ids"], spec
+            )
+        )
+        File = self.File.with_user(self.maker)
+        reference = {"pan_record_ref": f"dms.file,{hidden.id}"}
+        self.refused(
+            lambda: File.onchange(
+                reference, ["pan_record_ref"], {"pan_record_ref": {"fields": {}}}
+            )
+        )
+
     def test_tags_of_the_files_one_can_open(self):
         category = self.env["dms.category"].create({"name": "Kinds"})
         tags = self.env["dms.tag"].create(

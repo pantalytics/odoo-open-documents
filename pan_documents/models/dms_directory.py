@@ -7,7 +7,7 @@ from odoo.addons.dms.tools.file import check_name
 from odoo.addons.mail.tools.alias_error import AliasError
 from odoo.exceptions import AccessError, UserError, ValidationError
 
-from .dms_security_mixin import ids_after
+from .pan_documents_fields import ids_after
 
 _logger = logging.getLogger(__name__)
 
@@ -16,6 +16,7 @@ ACCESS_FIELDS = {
     "group_ids",
     "complete_group_ids",
     "inherit_group_ids",
+    "is_root_directory",
     "model_id",
     "pan_role",
     "res_id",
@@ -26,6 +27,30 @@ OPERATIONS = ("read", "create", "write", "unlink")
 
 class DmsDirectory(models.Model):
     _inherit = "dms.directory"
+
+    _pan_user_fields = frozenset(
+        {
+            "name",
+            "code",
+            "color",
+            "image_1920",
+            "parent_id",
+            "category_id",
+            "tag_ids",
+            "starred",
+            "child_directory_ids",
+            "file_ids",
+            "pan_owner_id",
+            "pan_link_until",
+            "pan_company_id",  # its own check: a manager, or the same
+            "activity_ids",
+            "activity_summary",
+            "activity_type_id",
+        }
+    )
+    _pan_follow_fields = frozenset(
+        {"complete_name", "parent_path", "root_directory_id"}
+    )
 
     # Each new folder searches its mail alias on alias_id. Without an index
     # that read every folder. (`name` and `parent_id` have one from dms.)
@@ -165,7 +190,7 @@ class DmsDirectory(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        self._pan_check_follows(vals_list)
+        self._pan_check_new(vals_list)
         return super().create(vals_list)
 
     def _pan_with_link(self):
@@ -175,13 +200,13 @@ class DmsDirectory(models.Model):
         return [self.sudo().search(inside), File.search(files)]
 
     def write(self, vals):
-        self._pan_check_follows_now(vals)
+        self._pan_check_access_values(vals)
+        self._pan_check_changed(vals)
         closing = {"parent_id", "group_ids", "inherit_group_ids", "pan_company_id"}
         with self._pan_ends_links(closing & set(vals)):
             return self._pan_write(vals)
 
     def _pan_write(self, vals):
-        self._pan_check_access_values(vals)
         moved = "parent_id" in vals
         before = {}
         if moved and not self._pan_decides_access():

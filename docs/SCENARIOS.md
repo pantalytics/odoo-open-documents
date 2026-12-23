@@ -54,7 +54,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | D03 | user | Forty folders deep | Works, the path is right | http, folders |
 | D04-D09 | user | Folder names: empty, spaces, slash, 500 letters, HTML, emoji | Made, or refused in plain words | http, folders |
 | D10 | user | Two folders with one name | Refused | http, folders |
-| D11 | user, manager | Deletes a folder with a subfolder and an archived file in it | A user may not. A manager can, and folders and file are gone | http, folders |
+| D11 | user, manager | Deletes a folder with a subfolder and an archived file in it, or takes it out of the tree as a top folder | A user may do neither. A manager can delete, and folders and file are gone | http, folders; unit, fields |
 | D12 | user | Archives and restores by RPC | It is back | http, folders |
 | D13 | user | Restores a file next to a newer one of the same name, also one of 255 bytes | It comes back with a number, in 255 bytes | http, folders (a short name); unit, names |
 | D14 | user | Copies a file | Same content, another name | http, folders; unit, content |
@@ -76,8 +76,10 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | R | user, plain, elsewhere, portal | Read, search, count, group, export, change, move, copy, share, lock and delete a file in a closed folder, one that is Only for others, one of another company and one of a closed project | Nothing of it, not even the name | http, rights |
 | R | the same | The same files by `/web/content`, `/web/image`, portal page, download and chatter address | Closed | http, rights |
 | F | the same | Reads and searches a closed folder, opens its page and the folder tree, pulls it into a folder of their own, makes a file or folder in it | Closed | http, rights |
-| F2 | user | Names a closed folder in a form, or as the place of a copy | Refused, its path is not shown | unit, follows |
-| F3 | user, manager | Fills in what follows from the folder: storage, path, company of the storage | Refused in words, also in a new file and in an import | unit, follows |
+| F2 | user | Names a closed folder in a form, as its place, its top folder or the record it is about, or as the place of a copy | Its path is not shown; as a place or record it is refused | unit, follows |
+| F3 | user, manager | Fills in what follows from the folder or the content: storage, path, company of the storage, size, checksum | Refused in words, also in a new file and in an import. Replacing the content goes on | unit, follows and fields |
+| F5 | user | Fills in what is for a manager: top folder, groups, address and who may mail there, a lock in another's name, every field not on the list | Refused in words; what the form sends back unchanged is saved | unit, fields and who_decides |
+| F6 | plain | Opens a customer | No Documents button | unit, setup |
 | F4 | user | Tags beside the files | Only those of files they can open | unit, follows |
 | P | visitor, portal | Every address of a file and folder, without a link | Closed | http, rights |
 | A01 | salesperson | Files of a colleague's order | Closed | unit, access |
@@ -104,7 +106,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | L20 | visitor | A folder of 300 files | Opens | http, links |
 | L21-L22 | visitor | Searches and sorts, also with nonsense in the address | Only what the link opens, no error page | http, links |
 | L26 | visitor | A closed subfolder, a file Only for, a file of another company in the shared folder | Not named, not opened | unit, links and file_fields |
-| L27 | manager | The file or folder closes further: moved, *Only for*, groups, company, also of a folder above | The link ends, with a note; a move among equally open folders keeps it | http, links; unit, links |
+| L27 | manager | The file or folder closes further: moved, *Only for*, groups, company, also of a folder above or of the storage | The link ends, with a note; a move among equally open folders keeps it, and so does taking a person out of an access group | http, links; unit, links |
 | L28 | visitor | A link with a zero byte in it | The page of a wrong link | http, links; unit, links |
 | L29 | portal | Downloads a file from an attachment storage | The file | unit, links |
 | L23 | manager | Stops sharing and shares again | The old link is closed, there is a new one | http, links; unit, links |

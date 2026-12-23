@@ -31,7 +31,8 @@ Added here:
     per app: `Customers`, `Projects` and `Sales`.
   dms's own "create a storage, a folder, a file" onboarding is marked done.
   All of it is made once: a folder or access group you delete stays deleted,
-  also after an upgrade.
+  also after an upgrade. Without the `Customers`, `Projects` or `Sales` folder,
+  new files of that app stay in the chatter and no longer reach Documents.
 - **A folder per customer, project and order.** A company contact gets
   its folder in `Customers` when it is created, a project in `Projects`.
   A quotation gets its folder in `Sales` when it is confirmed. Project and
@@ -53,7 +54,8 @@ Added here:
   To file a supplier's invoice, forward it. An answer to a mail from a folder
   follows the same rule: its attachments become files only when the sender
   may mail to that folder's address, or to the one of the first folder above
-  it that has an address. Without any address, that is colleagues only.
+  it that has an address. Without any address, that is colleagues only. A
+  manager chooses a folder's address and who may send there.
 - **Access follows the record, for your own people.** A colleague can read
   a file in a record's folder when they can read the record: a salesperson
   who sees only their own orders does not see the files of a colleague's
@@ -67,7 +69,9 @@ Added here:
   folder, are for people with the Documents manager right. Everyone else can
   make, rename, fill and copy folders, and a new folder opens for the people
   of the folder it is in. They can move a folder too, as long as that gives
-  nobody rights in it they did not have.
+  nobody rights in it they did not have. Top folders and mail addresses are for
+  a manager as well. Size, checksum and path follow from the file and its folder:
+  nobody fills them in.
 - **A link opens what the folder opens.** The link of a shared folder opens
   the files and subfolders that everyone in that folder can open. It does not
   open or name a subfolder with access of its own, a file marked *Only for*,
@@ -77,7 +81,9 @@ Added here:
   under Access Information), and *Stop Sharing* closes it now: sharing again
   makes another link. A link also ends when someone loses access to what it is
   for: the file or folder moves to a more closed folder, gets *Only for*, other
-  groups or another company, or a folder above it does. A note on it says so.
+  groups or another company, or a folder above it or its storage does. A note on
+  it says so. Taking a person out of an access group ends no link: use
+  *Stop Sharing*.
 - **Files keep coming in.** A file with a name that is taken, or that dms does
   not take, gets another name: a second `scan.pdf` becomes `scan(1).pdf`, by
   upload, mail, chatter and portal alike. In dms the message or mail it came
@@ -94,7 +100,7 @@ Added here:
   give it to another (*For company*). The folders of customers, projects and
   orders follow the record. With one company you see none of this.
 - **A Documents button** on the contact, project and sales order form,
-  opening that record's folder.
+  opening that record's folder, for colleagues who have the Documents app.
 - **More about a file.** Its owner, a contact and the record it is about. A
   link to a page elsewhere can be kept between the files.
 - **Only for.** A file can be open to fewer people than its folder: choose

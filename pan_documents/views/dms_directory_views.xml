@@ -24,6 +24,9 @@
                     </group>
                 </group>
             </group>
+            <page name="mail_alias" position="attributes">
+                <attribute name="groups">dms.group_dms_manager</attribute>
+            </page>
             <field name="category_id" position="before">
                 <field name="pan_owner_id" widget="many2one_avatar_user" />
                 <field
