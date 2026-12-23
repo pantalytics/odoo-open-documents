@@ -196,12 +196,14 @@ class DmsFile(models.Model):
 
     @api.depends("pan_url")
     def _compute_mimetype(self):
+        self = self.with_context(bin_size=False)  # a form asks for sizes
         links = self.filtered(lambda f: f.pan_url and not f.content)
         links.mimetype = "text/uri-list"
         return super(DmsFile, self - links)._compute_mimetype()
 
     @api.depends("pan_url")
     def _compute_extension(self):
+        self = self.with_context(bin_size=False)
         links = self.filtered(lambda f: f.pan_url and not f.content)
         links.extension = False
         return super(DmsFile, self - links)._compute_extension()
@@ -416,7 +418,8 @@ class DmsFile(models.Model):
 
     def _inverse_content(self):
         """The content is written; its size and checksum follow from it."""
-        return super(DmsFile, self.sudo())._inverse_content()
+        self = self.sudo().with_context(bin_size=False)
+        return super(DmsFile, self)._inverse_content()
 
     def _update_content_vals(self, vals, binary):
         """New content of a file that is a record's attachment is new content

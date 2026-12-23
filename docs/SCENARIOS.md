@@ -68,6 +68,8 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | N02 | manager | Archives, restores and moves 1200 files in one go | Done | http, folders; unit, names |
 | X12 | user | A folder goes to the trash and comes back | | ✗ folders cannot be archived in dms |
 | X13 | user | An earlier version of a file | | ✗ not built |
+| S23 | user | Opens a file, renames it and saves: text, PDF, picture, no extension | Saved, with the type and size it had | browser, screens; unit, forms (every storage type) |
+| S24 | user who only reads | Puts a star on a folder | Starred for themselves only | browser, screens; unit, forms |
 
 ## Who sees what
 
@@ -112,6 +114,8 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | L23 | manager | Stops sharing and shares again | The old link is closed, there is a new one | http, links; unit, links |
 | L24 | visitor | A link with an end date, on the last day and after it | Opens, then closed | http, links; unit, links |
 | L25 | user who only reads | Stops sharing | Refused | http, links; unit, links |
+| S25 | manager without Access Rights | Makes, opens, edits and saves a storage of each type | Saved; *Linked Models* only shows for who manages access rights | browser, screens; unit, forms |
+| S26 | the same | Opens the other screens under Configuration, and a top folder of each storage | No error | browser, screens; unit, forms |
 | S22 | manager | Shares a file, reads the link, stops sharing on the form | The button goes, the link is closed | browser, screens |
 | L30 | manager | A password on a link | | ✗ not built |
 | L31 | visitor | Uploads through a link | | ✗ not built |

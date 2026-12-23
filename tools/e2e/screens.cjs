@@ -240,6 +240,34 @@ const file = (name, text) => ({name, mimeType: "text/plain", buffer: Buffer.from
         await ui.settle(800);
         return (await until(async () => (await names(to)).join() === "d1.txt")) || (await ui.said());
     });
+    await check("S23", "open a file, rename it and save: of every kind", async () => {
+        const wrong = [];
+        const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+        const kinds = {txt: "plan ".repeat(400), pdf: `%PDF-1.4 ${"x".repeat(2000)}`, png, "": "no extension ".repeat(200)};
+        for (const [kind, content] of Object.entries(kinds)) {
+            const end = kind && `.${kind}`;
+            const id = await s.user.create("dms.file", {name: `before${end}`, directory_id: desk, content: Buffer.from(content).toString("base64")});
+            await ui.go(`action-dms.action_dms_file/${id}`);
+            await page.locator(".o_field_widget[name=name] input").first().fill(`after${end}`);
+            await page.locator(".o_form_button_save").click();
+            await ui.settle();
+            const [row] = await admin.call("dms.file", "read", [[id], ["name", "size"]]);
+            const errors = clean();
+            if (row.name !== `after${end}` || row.size !== Buffer.from(content).length || errors !== true || (await ui.said())) wrong.push([kind, row, errors, await ui.said()]);
+        }
+        return wrong.length === 0 || wrong;
+    });
+    await check("S24", "a star on a folder one may only read", async () => {
+        const group = await admin.create("dms.access.group", {name: `Readers ${RUN}`, explicit_user_ids: [[6, 0, [w.people.user.id]]]});
+        const [managers] = await admin.call("dms.access.group", "search", [[["pan_role", "=", "manager"]]]);
+        const id = await admin.create("dms.directory", {name: `Rules ${RUN}`, parent_id: w.company, inherit_group_ids: false, group_ids: [[6, 0, [group, managers]]], pan_company_id: false});
+        await ui.folders();
+        await ui.choose("Company");
+        await page.locator(".o_kanban_record", {hasText: `Rules ${RUN}`}).locator("[name=toggle_starred]").click();
+        await ui.settle();
+        const starred = async () => (await s.user.call("dms.directory", "read", [[id], ["starred"]]))[0].starred;
+        return ((await until(starred)) && clean() && !(await ui.said())) || (await ui.said());
+    });
     await ui.browser.close();
 
     // A manager shares and stops sharing.
@@ -262,6 +290,68 @@ const file = (name, text) => ({name, mimeType: "text/plain", buffer: Buffer.from
         await boss.settle();
         const [row] = await admin.call("dms.file", "read", [[id], ["access_token"]]);
         return (row.access_token === false && (await boss.page.locator("button[name=action_pan_stop_sharing]").count()) === 0) || row;
+    });
+    await check("S25", "a manager without Access Rights opens, makes and edits every storage type", async () => {
+        const wrong = [];
+        const see = async (what) => {
+            const said = await boss.said();
+            const errors = boss.errors.splice(0);
+            if (said || errors.length) wrong.push([what, said, errors]);
+        };
+        const make = async (type, name) => {
+            await boss.page.locator(".o_field_widget[name=name] input").first().fill(name);
+            const field = boss.page.locator(".o_field_widget[name=save_type]");
+            if (type && (await field.locator("select").count())) {
+                await field.locator("select").selectOption({label: type});
+            } else if (type) {
+                await field.locator("input").click();
+                await boss.page.locator(".o_select_menu_item", {hasText: type}).first().click();
+            }
+            await boss.page.locator(".o_form_button_save").click();
+            await boss.settle();
+        };
+        for (const type of ["Database", "Filestore", "Attachment"]) {
+            await boss.go("action-dms.action_dms_storage/new");
+            const name = `${type} ${RUN}`;
+            await make(type, name);
+            await see(`new ${type}`);
+            const [id] = await admin.call("dms.storage", "search", [[["name", "=", name]]]);
+            if (!id) {
+                wrong.push(`${type} not saved`);
+                continue;
+            }
+            await boss.go(`action-dms.action_dms_storage/${id}`);
+            await make(null, `${name} b`);
+            await see(`edit ${type}`);
+            const [row] = await admin.call("dms.storage", "read", [[id], ["name", "save_type"]]);
+            if (row.name !== `${name} b` || row.save_type !== {Database: "database", Filestore: "file", Attachment: "attachment"}[type]) wrong.push(row);
+        }
+        for (const id of await admin.call("dms.storage", "search", [[]])) {
+            await boss.go(`action-dms.action_dms_storage/${id}`);
+            await see(`storage ${id}`);
+        }
+        await boss.shot("S25");
+        return wrong.length === 0 || wrong;
+    });
+    await check("S26", "a manager opens every other screen under Configuration, and a folder of each storage", async () => {
+        const wrong = [];
+        const look = async (path) => {
+            await boss.go(path);
+            const said = await boss.said();
+            const errors = boss.errors.splice(0);
+            if (said || errors.length) wrong.push([path, said, errors]);
+        };
+        for (const [action, model] of [["tag", "dms.tag"], ["category", "dms.category"], ["access_groups", "dms.access.group"], ["directory", "dms.directory"]]) {
+            const path = `action-dms.action_dms_${action}`;
+            await look(path);
+            await look(`${path}/new`);
+            await boss.page.locator(".o_form_button_cancel").click({timeout: 1000}).catch(() => {});
+            const domain = model === "dms.directory" ? [["is_root_directory", "=", true]] : [];
+            const ids = await s.manager.call(model, "search", [domain], {limit: 4});
+            for (const id of ids) await look(`${path}/${id}`);
+        }
+        await look("action-dms.action_dms_file_migration");
+        return wrong.length === 0 || wrong;
     });
     await boss.browser.close();
 

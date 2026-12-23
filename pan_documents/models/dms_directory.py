@@ -200,6 +200,10 @@ class DmsDirectory(models.Model):
         return [self.sudo().search(inside), File.search(files)]
 
     def write(self, vals):
+        if set(vals) == {"starred"} and not self.env.su:
+            # For oneself, so reading the folder is enough.
+            self.check_access("read")
+            return self.sudo().write(vals)
         self._pan_check_access_values(vals)
         self._pan_check_changed(vals)
         closing = {"parent_id", "group_ids", "inherit_group_ids", "pan_company_id"}

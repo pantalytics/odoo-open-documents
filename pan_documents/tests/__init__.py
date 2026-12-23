@@ -5,6 +5,7 @@ from . import test_content
 from . import test_fields
 from . import test_file_fields
 from . import test_follows
+from . import test_forms
 from . import test_links
 from . import test_mail_in
 from . import test_names

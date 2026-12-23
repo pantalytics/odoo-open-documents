@@ -70,7 +70,8 @@ Added here:
   make, rename, fill and copy folders, and a new folder opens for the people
   of the folder it is in. They can move a folder too, as long as that gives
   nobody rights in it they did not have. Top folders and mail addresses are for
-  a manager as well. Size, checksum and path follow from the file and its folder:
+  a manager as well. So are storages; which models an attachment storage is
+  linked to (*Linked Models*) is for who manages Odoo's access rights. Size, checksum and path follow from the file and its folder:
   nobody fills them in.
 - **A link opens what the folder opens.** The link of a shared folder opens
   the files and subfolders that everyone in that folder can open. It does not
@@ -152,7 +153,7 @@ What someone used to Odoo Enterprise's Documents will miss:
 - Splitting and merging PDFs, and spreadsheets.
 - One press to make a bill, a task or a product from a file.
 - Shortcuts to a file in another folder, and stars on files (folders have
-  them).
+  them, also one you may only read).
 - A trash can: a file is archived or deleted, a folder is deleted.
 
 Good to know, all of it how dms works:
