@@ -14,6 +14,7 @@ import logging
 from odoo.addons.dms.tools.file import unique_name
 from odoo.fields import Command
 
+from .models.dms_file import numbered_name
 from .models.pan_documents_setup import (
     COMPANY_FOLDERS,
     RECORD_FOLDERS,
@@ -166,6 +167,20 @@ def _end_links(env):
             dms_file.access_token = False
 
 
+def _move(files, folder):
+    """Move files, also archived ones. An archived file can have the name of a
+    newer one, and here dms counts both: the archived one gets a number."""
+    everyone = files.with_context(active_test=False)
+    used = set(folder.with_context(active_test=False).file_ids.mapped("name"))
+    names = used.union(everyone.directory_id.file_ids.mapped("name"))
+    for dms_file in everyone.sorted("active", reverse=True):
+        if dms_file.name in used:
+            dms_file.name = numbered_name(dms_file.name, names)
+            names.add(dms_file.name)
+        used.add(dms_file.name)
+    files.write({"directory_id": folder.id})
+
+
 def _split_companies(env):
     """What is for one company goes to a storage of that company."""
     companies = env["res.company"].with_context(active_test=False).search([])
@@ -220,7 +235,7 @@ def _split_companies(env):
                 there.write(address)
         files = File.search([("pan_company_id", "=", company.id)])
         for folder, inside in files.grouped("directory_id").items():
-            inside.write({"directory_id": twin(folder, company).id})
+            _move(inside, twin(folder, company))
         env.flush_all()
         env.invalidate_all()
         for folder in reversed(folders):
@@ -255,7 +270,7 @@ def _close_only_for(env):
                 "res_id": folder.res_id,
             }
         )
-        inside.write({"directory_id": own.id})
+        _move(inside, own)
         closed[own.id] = groups.ids
     return closed
 

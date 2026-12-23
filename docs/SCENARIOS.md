@@ -155,6 +155,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | I01 | admin | Installs, with and without Sales and Project | Folders and buttons of what is there | unit, setup |
 | I02 | admin | Uninstalls and installs again | Closed in between, back after | unit, uninstall; `tools/ci_test.sh` |
 | I03 | admin | Uninstalls with links that ended | They stay closed | unit, uninstall |
+| I06 | admin | Uninstalls with two companies, thousands of files, and an archived file named as a newer one | Finishes, every file is kept | unit, uninstall; by hand on the database of the scripts |
 | I04 | admin | Updates from the released version with files, links and customers in it | All still there, links still open | see below |
 | I05 | user | Works in Dutch | Standard words in Dutch, ours in English | ✗ no translations in the module yet |
 

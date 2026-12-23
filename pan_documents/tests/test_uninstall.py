@@ -96,6 +96,24 @@ class TestUninstall(DocumentsCase):
         self.assertEqual(tokens, {"on": "on", "over": False, "archived": False})
         self.assertFalse(purchases.access_token)
 
+    def test_an_archived_file_with_the_name_of_a_newer_one(self):
+        inbox = self.folder("inbox")
+        self.env["res.company"].create({"name": "Second Company"})
+        group = self.Group.create({"name": "Pay"})
+        for values in (
+            {"pan_company_id": self.env.company.id},
+            {"pan_access_group_ids": [Command.set(group.ids)]},
+        ):
+            old = self.file(inbox, "price.txt", **values)
+            old.action_archive()
+            self.env.invalidate_all()
+            new = self.file(inbox, "price.txt", **values)
+            self.env.invalidate_all()
+            uninstall_hook(self.env)
+            self.assertEqual((old.name, new.name), ("price(1).txt", "price.txt"))
+            self.assertNotEqual(new.directory_id, inbox)
+            self.assertEqual(old.directory_id, new.directory_id)
+
     def test_groups_gone_in_between(self):
         group = self.Group.create({"name": "Pay"})
         only = [Command.set(group.ids)]
