@@ -6,6 +6,7 @@ from . import dms_storage
 from . import dms_directory
 from . import dms_file
 from . import ir_attachment
+from . import ir_http
 from . import ir_ui_menu
 from . import pan_documents_storage_provider
 from . import pan_documents_setup

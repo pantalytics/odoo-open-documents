@@ -16,7 +16,7 @@
         "views/dms_storage_views.xml",
     ],
     "assets": {
-        "web.assets_backend": ["pan_documents/static/src/js/new_file_in_folder.esm.js"],
+        "web.assets_backend": ["pan_documents/static/src/js/files_in_folder.esm.js"],
     },
     "post_init_hook": "post_init_hook",
     "uninstall_hook": "uninstall_hook",
