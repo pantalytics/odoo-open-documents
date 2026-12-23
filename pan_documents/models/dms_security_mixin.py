@@ -10,12 +10,221 @@ inherited access; a folder shared on purpose goes by access token, which
 does not pass through here.
 """
 
-from odoo import api, models
+from odoo import Command, api, fields, models
+from odoo.exceptions import AccessError
 from odoo.fields import Domain
+
+X2MANY = ("one2many", "many2many")
+# Made together with a new folder, such as the files of a folder that is copied.
+MADE_ALONG = {"child_directory_ids", "file_ids"}
 
 
 class DmsSecurityMixin(models.AbstractModel):
     _inherit = "dms.security.mixin"
+
+    pan_company_id = fields.Many2one(
+        "res.company",
+        string="For company",
+        index=True,
+        default=lambda self: self._pan_working_company(),
+        help="Only people of this company can open it. Empty: people of every company.",
+    )
+
+    # -- who decides who gets in -------------------------------------------
+
+    @api.model
+    def _pan_decides_access(self):
+        """Whether the user may say who opens what: a manager of Documents."""
+        return self.env.su or self.env.user.has_group("dms.group_dms_manager")
+
+    @api.model
+    def _pan_check_values(self, vals_list):
+        """A new folder or file brings only itself.
+
+        Its values, defaults included, may not change or move a record that is
+        there already, and may only name records the user can read. Gives the
+        values with those defaults in them.
+        """
+        names = [
+            name
+            for name, field in self._fields.items()
+            if field.type in X2MANY or name == "inherit_group_ids"
+        ]
+        defaults = self.default_get(names)
+        complete = [dict(defaults, **vals) for vals in vals_list]
+        for vals in complete:
+            for name, value in vals.items():
+                field = self._fields.get(name)
+                if field and field.type in X2MANY and value:
+                    self._pan_check_commands(field, value)
+        return complete
+
+    @api.model
+    def _pan_check_commands(self, field, commands):
+        Model = self.env[field.comodel_name]
+        for command in commands:
+            if isinstance(command, int):
+                command = Command.link(command)
+            elif isinstance(command, dict):
+                command = Command.create(command)
+            kind = command[0]
+            if kind in (Command.UNLINK, Command.CLEAR):
+                continue
+            if kind == Command.CREATE and field.name in MADE_ALONG:
+                Model._pan_check_values([command[2]])
+                continue
+            if kind in (Command.LINK, Command.SET):
+                ids = [command[1]] if kind == Command.LINK else command[2]
+                if not ids:
+                    continue
+                if field.type == "many2many":
+                    Model.browse(ids).check_access("read")
+                    continue
+            raise AccessError(
+                self.env._(
+                    "A new folder or file cannot change other records (%s).",
+                    field.name,
+                )
+            )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if not self.env.su:
+            self._pan_check_values(vals_list)
+        return super().create(self._pan_with_company(vals_list))
+
+    # -- companies ---------------------------------------------------------
+
+    @api.model
+    def _pan_working_company(self):
+        """The company the user works in. Like the owner: what OdooBot makes
+        (the setup, a migration) is shared."""
+        return not self.env.user._is_superuser() and self.env.company.id
+
+    def _pan_companies_after_records(self):
+        """{id: company it is for once it is moved out}, for what is in a
+        record's folder now and so has no company itself: the record's
+        company, else the one the user works in."""
+        companies = {}
+        for one in self.sudo():
+            storage = one.storage_id
+            if one.pan_company_id or not storage.inherit_access_from_parent_record:
+                continue
+            folder = one if one._name == "dms.directory" else one[self._directory_field]
+            company_id = False
+            if folder.res_model in self.env and folder.res_id:
+                record = self.env[folder.res_model].sudo().browse(folder.res_id)
+                if "company_id" in record._fields:
+                    company_id = record.exists().company_id.id
+            companies[one.id] = company_id or self._pan_working_company()
+        return companies
+
+    def copy_data(self, default=None):
+        """A copy of what has no company is not open to every company because
+        of that: what is in a record's folder has none, and follows the record."""
+        vals_list = super().copy_data(default=default)
+        if "pan_company_id" not in (default or {}):
+            after = self._pan_companies_after_records()
+            for one, vals in zip(self, vals_list, strict=True):
+                if not vals.get("pan_company_id"):
+                    vals["pan_company_id"] = (
+                        after.get(one.id) or self._pan_working_company()
+                    )
+        return vals_list
+
+    @api.model
+    def _pan_company_in(self, folder, storage, company_id):
+        """The company something in this folder is for.
+
+        The folder's own company first. None in a storage that is of one
+        company itself, or whose access follows the records. Else the given one.
+        """
+        if folder.pan_company_id:
+            return folder.pan_company_id.id
+        if storage.company_id or storage.inherit_access_from_parent_record:
+            return False
+        return company_id
+
+    @api.model
+    def _pan_with_company(self, vals_list):
+        """What someone adds is for the company they work in.
+
+        Only a manager can leave it empty, for every company: a form sends the
+        empty field of anyone.
+        """
+        Folder = self.env["dms.directory"].sudo()
+        Storage = self.env["dms.storage"].sudo()
+        above = self._directory_field
+        default = self.default_get([above, "pan_company_id"])
+        mine = self._pan_working_company()
+        may_share = self._pan_decides_access()
+        out = []
+        for vals in vals_list:
+            folder = Folder.browse(vals.get(above, default.get(above)) or [])
+            storage = folder.storage_id or Storage.browse(vals.get("storage_id") or [])
+            given = dict({"pan_company_id": mine}, **default)
+            given = dict(given, **vals)["pan_company_id"]
+            if not given and not may_share:
+                given = mine
+            out.append(
+                dict(vals, pan_company_id=self._pan_company_in(folder, storage, given))
+            )
+        return out
+
+    def write(self, vals):
+        if "pan_company_id" in vals and not self._pan_decides_access():
+            company_id = vals["pan_company_id"] or False
+            if any(one.pan_company_id.id != company_id for one in self.sudo()):
+                raise AccessError(
+                    self.env._(
+                        "Only a manager of Documents can say which company a "
+                        "folder or file is for."
+                    )
+                )
+        return super().write(vals)
+
+    def _pan_follow_company(self, after=None):
+        """What is in a company's folder is that company's. `after`: what came
+        out of a record's folder (_pan_companies_after_records)."""
+        after = after or {}
+        for one in self.sudo():
+            folder = one[self._directory_field]
+            company_id = one._pan_company_in(
+                folder,
+                one.storage_id,
+                one.pan_company_id.id or after.get(one.id, False),
+            )
+            if folder and company_id != one.pan_company_id.id:
+                one.with_context(pan_provider_echo=True).write(
+                    {"pan_company_id": company_id}
+                )
+
+    @api.model
+    def _pan_one_company(self):
+        return self.env["res.company"].sudo().search_count([], limit=2) < 2
+
+    def _pan_as_open_as(self, folder):
+        """Whether who opens `folder`, where this is in, can open this too, as
+        far as the company goes."""
+        company = self.pan_company_id
+        return (
+            not company or company == folder.pan_company_id or self._pan_one_company()
+        )
+
+    @api.model
+    def _get_permission_domain(self, operator, value, operation):
+        domain = Domain(super()._get_permission_domain("in", [True], operation))
+        user_env = self.sudo(False).env
+        if not user_env.su:
+            companies = [False, *user_env.companies.ids]
+            domain &= Domain("pan_company_id", "in", companies)
+        return domain if operator == "in" else ~domain
+
+    @api.model
+    def _pan_default_owner(self):
+        """Who adds it, if that is a colleague: not a customer, not OdooBot."""
+        user = self.env.user
+        return False if user.share or user._is_superuser() else user
 
     @api.model
     def _get_domain_by_inheritance(self, operation):
@@ -29,3 +238,19 @@ class DmsSecurityMixin(models.AbstractModel):
         if self._name != "dms.directory":
             field = f"{self._directory_field}.storage_id"
         return Domain.AND([Domain(domain), Domain(field, "not in", storages.ids)])
+
+    def _compute_permissions(self):
+        """Keep what is typed in a form that is not saved yet.
+
+        dms empties the cache of the records first. For a record that is only in
+        the cache that throws away its values, such as the folder a new file is
+        made in.
+        """
+        in_form = self.filtered(lambda one: not one.id)
+        for one in in_form:
+            saved = one._origin
+            for name in ("create", "read", "unlink", "write"):
+                field = f"permission_{name}"
+                one[field] = saved[field] if saved else True
+        saved = self - in_form
+        return super(DmsSecurityMixin, saved)._compute_permissions() if saved else None

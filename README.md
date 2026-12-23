@@ -30,6 +30,8 @@ Added here:
   - *Customers and projects*, linked to the chatter, with a top folder
     per app: `Customers`, `Projects` and `Sales`.
   dms's own "create a storage, a folder, a file" onboarding is marked done.
+  All of it is made once: a folder or access group you delete stays deleted,
+  also after an upgrade.
 - **A folder per customer, project and order.** A company contact gets
   its folder in `Customers` when it is created, a project in `Projects`.
   A quotation gets its folder in `Sales` when it is confirmed. Project and
@@ -41,23 +43,68 @@ Added here:
   Delete it and dms removes the folder and its files.
 - **The chatter fills the folder.** A file sent or logged in the chatter of
   those records shows up in the record's folder. It is the same attachment,
-  not a copy, and its size is filled in (dms leaves it at 0).
+  not a copy, and its size is filled in (dms leaves it at 0). Pressing
+  Documents also brings in the files the record had before.
 - **Files by mail.** Each attachment of a mail to
   `documents@<your alias domain>` becomes a file in `Inbox`. Only
   colleagues can send there: the sender's address has to belong to an
   internal user. Customers and suppliers are refused, even when they are
   in your contacts, because anyone can put any address in a From line.
-  To file a supplier's invoice, forward it.
+  To file a supplier's invoice, forward it. An answer to a mail from a folder
+  follows the same rule: its attachments become files only when the sender
+  may mail to that folder's address, or to the one of the first folder above
+  it that has an address. Without any address, that is colleagues only.
 - **Access follows the record, for your own people.** A colleague can read
   a file in a record's folder when they can read the record: a salesperson
   who sees only their own orders does not see the files of a colleague's
   order, and a private project's files stay with its members. Portal users
   (customers who log in to your portal) see none of these folders, not
   even those of their own company or orders: a file logged as an internal
-  note stays internal. To give a customer files, share a folder with a
-  link.
+  note stays internal. No link opens these folders or the files in them,
+  for the same reason. To give a customer files, put them in a folder under
+  `Company` and share that with a link.
+- **Managers say who opens a folder.** Access groups, and the groups of a
+  folder, are for people with the Documents manager right. Everyone else can
+  make, rename, fill and copy folders, and a new folder opens for the people
+  of the folder it is in. They can move a folder too, as long as that gives
+  nobody rights in it they did not have.
+- **A link opens what the folder opens.** The link of a shared folder opens
+  the files and subfolders that everyone in that folder can open. It does not
+  open or name a subfolder with access of its own, a file marked *Only for*,
+  or what is for one company.
+- **More than one company.** `Company`, `Inbox` and `Purchases` are shared,
+  and what someone adds there is for the company they are working in: people
+  of the other companies do not see it. What is in a folder of one company is
+  of that company, and what is moved or copied out of a record's folder is for
+  the company of that record. A manager can open a file or folder to every company, or
+  give it to another (*For company*). The folders of customers, projects and
+  orders follow the record. With one company you see none of this.
 - **A Documents button** on the contact, project and sales order form,
   opening that record's folder.
+- **More about a file.** Its owner, a contact and the record it is about. A
+  link to a page elsewhere can be kept between the files.
+- **Only for.** A file can be open to fewer people than its folder: choose
+  the access groups under *Only for*. It narrows, it never widens: whoever
+  cannot open the folder cannot open the file. An access group that is in use
+  there cannot be deleted, because the files would open.
+- **Access groups count everyone.** An access group on a user group also
+  holds the people who have that group through another one. An administrator
+  is an internal user that way; in dms a folder for internal users was closed
+  to them.
+- **Moving a file asks for the right to add.** A file goes into another
+  folder only when you may add files there. In dms it was enough to be able
+  to change the file.
+- **A record keeps its own attachment.** A file can point at the attachment
+  of a record, such as the PDF of a bill. Deleting the file leaves the
+  record's attachment where it is, whichever folder the file is in by then.
+  In the folder of a customer, project or order the file is the attachment:
+  new content shows in the chatter, and deleting the file deletes the
+  attachment.
+- **A copy is a copy.** A copied file has its own content, and so has a file
+  that is moved out of a customer's folder: it stays when the customer, or
+  the attachment in the chatter, is deleted.
+- **Merged contacts keep their files.** The folder of the contact that goes
+  is emptied into the folder of the one that stays.
 - **Logos are not documents.** The value of an image field (a contact's
   logo) is stored as an attachment too; it no longer becomes a dms file.
 
@@ -73,7 +120,32 @@ Added here:
 
 ![The Inbox folder and the mail it came from](docs/screenshots/inbox-folder.png)
 
-### Why two storages
+## Not there yet
+
+What someone used to Odoo Enterprise's Documents will miss:
+
+- Sharing one file, or a folder, with one person from the file itself.
+  Access is given per folder through access groups.
+- Access that ends on a date, and share links that end on a date.
+- Asking someone for a file with a due date.
+- Splitting and merging PDFs, and spreadsheets.
+- One press to make a bill, a task or a product from a file.
+- Shortcuts to a file in another folder, and stars on files (folders have
+  them).
+- A trash can: a file is archived or deleted, a folder is deleted.
+
+Good to know, all of it how dms works:
+
+- A manager can change who is in an access group, and so open any folder.
+- A folder and a file in it keep names unique, also among files you cannot
+  see: a second `scan.pdf` in the Inbox is refused, one by mail is numbered.
+- The path of a file names the folders above it, also when you cannot open
+  those.
+- The small picture on a file card is the person who made the file, not its
+  owner.
+- In the folder of a customer, project or order you add files, not subfolders.
+
+## Why two storages
 
 dms requires every folder in an attachment storage to belong to a record.
 `Inbox` and `Purchases` belong to no record, so they live in the Company
@@ -114,7 +186,7 @@ memory, records every call, and can be told to fail.
 ## Dependencies
 
 From [OCA/dms](https://github.com/OCA/dms), branch 19.0: `dms` (tested
-against `665fba25`). It must be on the addons path. `mail` comes with
+against `d693679e`). It must be on the addons path. `mail` comes with
 Community. Sales and Project are used when installed and are not required.
 
 ## Uninstalling
@@ -122,6 +194,27 @@ Community. Sales and Project are used when installed and are not required.
 Uninstalling Documents Pro keeps every storage, folder and file: they
 belong to dms. The Documents buttons go, and new records no longer get a
 folder on creation (dms still makes one with their first attachment).
+
+The rules this app adds go too, so the uninstall first closes what only they
+kept closed:
+
+- The folders of customers, projects and orders open for nobody in Documents.
+  The files are still on the records, in the chatter. A manager can open the
+  folders again on the storage (*Inherit permissions from related record*).
+  Portal users then see the files of every record they can open, those of
+  internal notes included.
+- Files marked *Only for* go to a subfolder "Only for ..." that opens for
+  Documents managers.
+- With more than one company, what is for one company goes to a storage of
+  that company, with the same folders.
+- Links that would open more than before end, and `documents@` takes no mail
+  until a manager chooses who may send there.
+
+Installing it again finds its own storages, folders and access groups, also
+renamed, opens the folders of records as before and puts the *Only for* files
+back. The storages per company stay. After an uninstall of version 1.3.0 or
+older, which closed nothing, it finds them by the names they were made with;
+who a file was *Only for* is not known any more then.
 
 ## Branches
 
@@ -132,3 +225,5 @@ what servers install from. A release is a PR from `main` into `19.0`.
 
 The code in this repository is LGPL-3.0 (`LICENSE`). It contains no code
 from OCA or from Odoo Enterprise. OCA `dms` is LGPL-3.0 as well.
+
+Written by Rutger's AI agent (Pantalytics), not reviewed by a human.

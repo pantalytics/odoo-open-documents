@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <record id="view_dms_directory_form" model="ir.ui.view">
+        <field name="name">dms.directory.form.pan_documents</field>
+        <field name="model">dms.directory</field>
+        <field name="inherit_id" ref="dms.view_dms_directory_form" />
+        <field name="arch" type="xml">
+            <field name="category_id" position="before">
+                <field name="pan_owner_id" widget="many2one_avatar_user" />
+                <field
+                    name="pan_company_id"
+                    groups="base.group_multi_company"
+                    placeholder="Every company"
+                    options="{'no_create': True}"
+                    invisible="storage_id_save_type == 'attachment'"
+                />
+            </field>
+        </field>
+    </record>
+</odoo>

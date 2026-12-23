@@ -65,6 +65,7 @@ SUFFIX = re.compile(r"\(\d+\)$")
 
 COMPANY_FOLDERS = [("inbox", "Inbox"), ("purchases", "Purchases")]
 ALIAS_NAME = "documents"
+MADE = "pan_documents.made"  # what the setup made once: see _pan_once
 
 BUTTON_ARCH = """<data>
     <xpath expr="//div[@name='button_box']" position="inside">
@@ -99,11 +100,44 @@ class PanDocumentsSetup(models.AbstractModel):
         return [model for model in RECORD_FOLDERS if self.env.get(model) is not None]
 
     @api.model
+    def _pan_once(self, key):
+        """True the first time only. What someone deletes afterwards stays
+        deleted: the setup runs on every start and would bring it back."""
+        made = self._pan_made()
+        if key in made:
+            return False
+        self._pan_set_made(made | {key})
+        return True
+
+    @api.model
+    def _pan_made(self):
+        params = self.env["ir.config_parameter"].sudo()
+        return set(filter(None, (params.get_param(MADE) or "").split(",")))
+
+    @api.model
+    def _pan_set_made(self, made):
+        value = ",".join(sorted(made))
+        self.env["ir.config_parameter"].sudo().set_param(MADE, value)
+
+    @api.model
+    def _pan_forget_uninstalled(self):
+        """An app that comes back after an uninstall gets its folder again."""
+        made = self._pan_made()
+        gone = {
+            f"{kind}:{model}"
+            for kind in ("root", "button")
+            for model in set(RECORD_FOLDERS) - set(self._pan_available())
+        }
+        if made & gone:
+            self._pan_set_made(made - gone)
+
+    @api.model
     def _pan_ensure(self):
-        """Create whatever is missing. Safe to call any number of times."""
+        """Make what was not made before. Safe to call any number of times."""
+        self._pan_forget_uninstalled()
         groups = self._pan_ensure_access_groups()
-        company_root = self._pan_ensure_company(groups)
-        self._pan_ensure_inbox_alias(company_root)
+        self._pan_ensure_company(groups)
+        self._pan_ensure_inbox_alias()
         self._pan_ensure_records()
         self._pan_ensure_buttons()
         self._pan_onboarding_done()
@@ -112,7 +146,7 @@ class PanDocumentsSetup(models.AbstractModel):
     def _pan_storage(self, role, name, values):
         Storage = self.env["dms.storage"].sudo()
         storage = Storage.search([("pan_role", "=", role)], limit=1)
-        if not storage:
+        if self._pan_once(f"storage:{role}") and not storage:
             storage = Storage.create(dict(values, name=name, pan_role=role))
         return storage
 
@@ -126,7 +160,7 @@ class PanDocumentsSetup(models.AbstractModel):
         groups = Group.browse()
         for role, name, res_group, unlink in specs:
             group = Group.search([("pan_role", "=", role)], limit=1)
-            if not group:
+            if self._pan_once(f"group:{role}") and not group:
                 # Only a group we made is ours. One the customer named the
                 # same way is left as it is, and ours gets another name.
                 taken = Group.search([("name", "=like", f"{name}%")]).mapped("name")
@@ -157,7 +191,7 @@ class PanDocumentsSetup(models.AbstractModel):
             "company", "Company", {"save_type": "file", "company_id": False}
         )
         root = Directory.search([("pan_role", "=", "company")], limit=1)
-        if not root:
+        if self._pan_once("folder:company") and storage and not root:
             root = Directory.create(
                 {
                     "name": "Company",
@@ -168,7 +202,8 @@ class PanDocumentsSetup(models.AbstractModel):
                 }
             )
         for role, name in COMPANY_FOLDERS:
-            if not Directory.search([("pan_role", "=", role)], limit=1):
+            there = Directory.search([("pan_role", "=", role)], limit=1)
+            if self._pan_once(f"folder:{role}") and root and not there:
                 names = root.child_directory_ids.mapped("name")
                 Directory.create(
                     {
@@ -177,12 +212,15 @@ class PanDocumentsSetup(models.AbstractModel):
                         "pan_role": role,
                     }
                 )
-        return root
 
     @api.model
-    def _pan_ensure_inbox_alias(self, company_root):
-        inbox = self.env["dms.directory"].sudo().search([("pan_role", "=", "inbox")])
-        if not inbox or inbox.alias_name:
+    def _pan_ensure_inbox_alias(self):
+        inbox = (
+            self.env["dms.directory"]
+            .sudo()
+            .search([("pan_role", "=", "inbox")], limit=1)
+        )
+        if not self._pan_once("alias:inbox") or not inbox or inbox.alias_name:
             return
         alias_domain = inbox.alias_id.alias_domain_id
         taken = (
@@ -224,6 +262,9 @@ class PanDocumentsSetup(models.AbstractModel):
                 "include_message_attachments": True,
             },
         )
+        available = [model for model in available if self._pan_once(f"root:{model}")]
+        if not storage or not available:
+            return
         IrModel = self.env["ir.model"].sudo()
         models_wanted = IrModel.search([("model", "in", available)])
         missing = models_wanted - storage.model_ids
@@ -258,7 +299,9 @@ class PanDocumentsSetup(models.AbstractModel):
         for model in self._pan_available():
             form = self.env.ref(RECORD_FOLDERS[model]["form"], raise_if_not_found=False)
             xml_id = f"pan_documents.button_{model.replace('.', '_')}"
-            if not form or self.env.ref(xml_id, raise_if_not_found=False):
+            if not form or not self._pan_once(f"button:{model}"):
+                continue
+            if self.env.ref(xml_id, raise_if_not_found=False):
                 continue
             view = View.create(
                 {
@@ -373,6 +416,45 @@ class PanDocumentsSetup(models.AbstractModel):
         return existing | quiet.create(vals_list)
 
     @api.model
+    def _pan_clean_name(self, name, default):
+        """A name dms accepts: one path part, not too long."""
+        name = (name or "").replace("\0", "").replace("/", "-").strip()
+        while len(name.encode()) > 200:
+            name = name[:-10]
+        return default if name in ("", ".", "..") else name
+
+    @api.model
+    def _pan_file_attachments(self, record, folder):
+        """Files the record had before it had a folder: attached before this
+        app was installed, or in the database this one was migrated from."""
+        attachments = (
+            self.env["ir.attachment"]
+            .sudo()
+            .search([("res_model", "=", record._name), ("res_id", "=", record.id)])
+        )
+        files = self.env["dms.file"].sudo().with_context(active_test=False)
+        have = files.search([("directory_id", "in", folder.ids)])
+        missing = attachments - have.attachment_id
+        if not missing or not folder:
+            return
+        names = have.mapped("name")
+        vals_list = []
+        for attachment in missing:
+            name = self._pan_clean_name(attachment.name, "file")
+            name = unique_name(name, names, escape_suffix=True)
+            names.append(name)
+            vals_list.append(
+                {
+                    "name": name,
+                    "directory_id": folder[:1].id,
+                    "attachment_id": attachment.id,
+                }
+            )
+        files.with_context(
+            mail_create_nolog=True, mail_create_nosubscribe=True, tracking_disable=True
+        ).create(vals_list)
+
+    @api.model
     def _pan_taken_names(self, parent, wanted):
         """The names under `parent` that a folder named after one of `wanted`
         could clash with: the name itself and its numbered twins. Reading
@@ -423,3 +505,48 @@ class PanDocumentsSetup(models.AbstractModel):
             folder.with_context(check_name=False).write(
                 {"name": unique_name(new, names)}
             )
+
+    @api.model
+    def _pan_merge_folders(self, sources, target):
+        """The folders of records that are merged into `target` go into its
+        folder, with their files. Without one there, a folder becomes it."""
+        Directory = self.env["dms.directory"].sudo()
+        Attachment = self.env["ir.attachment"].sudo().with_context(dms_file=True)
+        of_sources = [("res_model", "=", target._name), ("res_id", "in", sources.ids)]
+        folders = Directory.search(of_sources)
+        if not folders:
+            return
+        # First, so a file and its attachment stay of one record.
+        Attachment.search(of_sources).write({"res_id": target.id})
+        emptied = Directory.browse()
+        for folder in folders.filtered(lambda f: f.parent_id not in folders):
+            there = Directory.search(
+                [
+                    ("storage_id", "=", folder.storage_id.id),
+                    ("res_model", "=", target._name),
+                    ("res_id", "=", target.id),
+                ],
+                order="parent_path",
+                limit=1,
+            )
+            if not there:
+                folder.res_id = target.id
+                continue
+            inside = folder.with_context(active_test=False)
+            into = there.with_context(active_test=False)
+            names = into.file_ids.mapped("name")
+            for dms_file in inside.file_ids:
+                name = unique_name(dms_file.name, names, escape_suffix=True)
+                names.append(name)
+                dms_file.write({"name": name, "directory_id": there.id})
+            names = into.child_directory_ids.mapped("name")
+            for child in inside.child_directory_ids:
+                name = unique_name(child.name, names)
+                names.append(name)
+                child.write({"name": name, "parent_id": there.id})
+            emptied |= folder
+        (folders - emptied).write({"res_id": target.id})
+        self.env.flush_all()
+        emptied.invalidate_recordset()
+        emptied.unlink()
+        self._pan_rename_folders(target)

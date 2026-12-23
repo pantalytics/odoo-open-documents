@@ -12,3 +12,16 @@ class IrAttachment(models.Model):
         return super(
             IrAttachment, self.filtered(lambda a: not a.res_field)
         )._dms_operations()
+
+    def unlink(self):
+        """Whoever may delete the attachment takes it out of Documents too, also
+        a colleague without the Documents app."""
+        if self.ids and not self.env.context.get("dms_file"):
+            self.check_access("unlink")
+            files = self.env["dms.file"].sudo().with_context(active_test=False)
+            files.search([("attachment_id", "in", self.ids)]).with_context(
+                dms_file=True
+            ).unlink()
+            # The files are gone: nothing to look for any more.
+            self = self.with_context(dms_file=True)
+        return super(IrAttachment, self).unlink()

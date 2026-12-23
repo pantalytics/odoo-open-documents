@@ -82,6 +82,54 @@ class TestAccess(DocumentsCase):
         dms_file.with_user(doc_manager).unlink()
         self.assertFalse(dms_file.exists())
 
+    def test_administrators_are_internal_users(self):
+        """An administrator has the internal user group through another."""
+        admin = self.user("docs_admin", "base.group_system")
+        later = self.user("docs_later", "base.group_user")
+        group = self.env["dms.access.group"].create(
+            {
+                "name": "Every colleague",
+                "group_ids": [(6, 0, self.env.ref("base.group_user").ids)],
+                "explicit_user_ids": [(5, 0, 0)],
+            }
+        )
+        self.assertNotIn(self.env.ref("base.group_user"), admin.group_ids)
+        self.assertLessEqual(admin | later, group.users)
+        after = self.user("docs_after", "base.group_system")
+        self.assertIn(after, group.users)
+        after.group_ids = [(6, 0, self.env.ref("base.group_portal").ids)]
+        self.assertNotIn(after, group.users)
+
+    def test_moving_takes_the_right_to_add(self):
+        user = self.user("docs_mover", "base.group_user,dms.group_dms_user")
+        reads = self.env["dms.access.group"].create(
+            {"name": "Only looks", "explicit_user_ids": [(6, 0, user.ids)]}
+        )
+        purchases = self.folder("purchases")
+        closed = self.Directory.create(
+            {
+                "name": "Look only",
+                "parent_id": self.folder("company").id,
+                "inherit_group_ids": False,
+                "group_ids": [(6, 0, reads.ids)],
+            }
+        )
+        content = base64.b64encode(b"x")
+        dms_file = self.File.with_user(user).create(
+            {"name": "m.txt", "directory_id": purchases.id, "content": content}
+        )
+        folder = self.Directory.with_user(user).create(
+            {"name": "Moved", "parent_id": purchases.id}
+        )
+        with self.assertRaises(AccessError):
+            dms_file.directory_id = closed
+        with self.assertRaises(AccessError):
+            folder.parent_id = closed
+        self.env.invalidate_all()
+        dms_file.directory_id = folder
+        folder.parent_id = self.folder("inbox")
+        self.assertEqual(dms_file.directory_id.parent_id, self.folder("inbox"))
+
 
 class TestPortal(DocumentsCase):
     """A customer on the portal sees none of the record folders."""
@@ -131,6 +179,10 @@ class TestPortal(DocumentsCase):
         order = self.order(partner=self.customer)
         order.message_subscribe(partner_ids=self.customer.ids)
         self.assertHidden(order, self.note_on(order, "margin.xlsx"))
+
+    def test_no_documents_button(self):
+        with self.assertRaises(AccessError):
+            self.customer.with_user(self.portal).action_pan_documents()
 
     def test_employees_keep_the_inherited_access(self):
         dms_file = self.note_on(self.customer, "kept.pdf")
