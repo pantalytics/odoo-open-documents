@@ -28,7 +28,14 @@ that line, so a skip cannot pass quietly.
   of this module (`noupdate`), so an uninstall removes it.
 - Storages, folders and access groups have no xml id of this module: they
   hold customer files and belong to dms, and an uninstall must not delete
-  them. They are found again by `pan_role`.
+  them. They are found again by `pan_role`, which goes with the module:
+  `uninstall_hook` writes it to the setting `pan_documents.kept`.
+- A rule of ours that keeps something closed goes with the module. What it
+  kept closed is closed in `uninstall_hook` with what dms has, and opened
+  again in `post_init_hook`.
+- Who opens a folder is decided by a manager of Documents only. The checks are
+  `_pan_decides_access` in `models/dms_security_mixin.py` and what calls it;
+  a new way to say who opens something goes through that.
 - `pan.documents.setup._pan_ensure()` must stay idempotent: it runs on
   install and on every registry load.
 - A cloud drive is a `pan.documents.storage.provider`, never code in

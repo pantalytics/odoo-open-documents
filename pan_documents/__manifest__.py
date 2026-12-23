@@ -2,17 +2,24 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 {
     "name": "Documents Pro",
-    "summary": "One place for every file: a folder per customer, project and order filled from the chatter, files by mail, access that follows the record",
-    "version": "19.0.1.1.0",
+    "summary": "Folders and files for the whole company, and a folder per customer, project and order",
+    "version": "19.0.1.4.0",
     "category": "Productivity/Documents",
     "author": "Pantalytics",
     "website": "https://github.com/pantalytics/odoo-open-documents",
     "license": "LGPL-3",
     "depends": ["dms", "mail"],
     "data": [
+        "views/menus.xml",
+        "views/dms_directory_views.xml",
+        "views/dms_file_views.xml",
         "views/dms_storage_views.xml",
     ],
+    "assets": {
+        "web.assets_backend": ["pan_documents/static/src/js/new_file_in_folder.esm.js"],
+    },
     "post_init_hook": "post_init_hook",
+    "uninstall_hook": "uninstall_hook",
     "installable": True,
-    "application": False,
+    "application": True,
 }

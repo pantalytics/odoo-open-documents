@@ -1,7 +1,7 @@
 # Copyright 2026 Pantalytics
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo import api, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 from .pan_documents_setup import RECORD_FOLDERS
 
@@ -42,8 +42,15 @@ class Base(models.AbstractModel):
         self.ensure_one()
         if self._name not in RECORD_FOLDERS:
             raise UserError(self.env._("Documents has no folder for this record."))
+        if self.env.user.share:
+            raise AccessError(self.env._("Documents is for internal users."))
         self.check_access("read")
         folder = self.env["pan.documents.setup"]._pan_folders_for(self, force=True)
+        if not folder:
+            raise UserError(
+                self.env._("The folder these records had in Documents was deleted.")
+            )
+        self.env["pan.documents.setup"]._pan_file_attachments(self, folder)
         action = self.env["ir.actions.act_window"]._for_xml_id("dms.action_dms_file")
         action["display_name"] = self.env._("Documents")
         action["domain"] = [("directory_id", "in", folder.ids)]

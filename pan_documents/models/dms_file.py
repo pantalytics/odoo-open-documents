@@ -11,6 +11,10 @@ See `pan.documents.storage.provider` for what a provider may do there.
 import logging
 
 from odoo import api, fields, models
+from odoo.addons.dms.tools.file import check_name, guess_extension
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.fields import Domain
+from odoo.tools import consteq, human_size
 
 _logger = logging.getLogger(__name__)
 
@@ -20,6 +24,39 @@ CONTENT_FIELDS = {"content"}
 class DmsFile(models.Model):
     _inherit = "dms.file"
 
+    # A link has no content; the form still asks for one or the other.
+    content = fields.Binary(required=False)
+    pan_url = fields.Char(
+        string="Link",
+        help="A web address kept between the files, instead of a file.",
+    )
+    pan_owner_id = fields.Many2one(
+        "res.users",
+        string="Owner",
+        index=True,
+        default=lambda self: self._pan_default_owner(),
+        tracking=True,
+    )
+    pan_partner_id = fields.Many2one(
+        "res.partner", string="Contact", index=True, tracking=True
+    )
+    pan_record_ref = fields.Reference(
+        selection=lambda self: self._get_ref_selection(),
+        string="Linked to",
+        help="The record this file is about. It does not change who can open the file.",
+    )
+    pan_access_group_ids = fields.Many2many(
+        "dms.access.group",
+        "pan_dms_file_access_group_rel",
+        "file_id",
+        "group_id",
+        string="Only for",
+        ondelete="restrict",
+        bypass_search_access=True,
+        help="Empty: everyone who can open the folder can open this file. "
+        "Filled: only the people of these access groups who can also open the "
+        "folder, and they need the right to change or delete in both.",
+    )
     pan_remote_ref = fields.Char(
         string="Cloud reference",
         copy=False,
@@ -89,8 +126,321 @@ class DmsFile(models.Model):
                 }
             )
 
+    # -- links -----------------------------------------------------------
+
+    @api.constrains("pan_url")
+    def _check_pan_url(self):
+        for dms_file in self.filtered("pan_url"):
+            if not dms_file.pan_url.lower().startswith(("http://", "https://")):
+                raise ValidationError(
+                    self.env._("A link starts with http:// or https://.")
+                )
+
+    @api.depends("pan_url")
+    def _compute_mimetype(self):
+        links = self.filtered(lambda f: f.pan_url and not f.content)
+        links.mimetype = "text/uri-list"
+        return super(DmsFile, self - links)._compute_mimetype()
+
+    @api.depends("pan_url")
+    def _compute_extension(self):
+        links = self.filtered(lambda f: f.pan_url and not f.content)
+        links.extension = False
+        return super(DmsFile, self - links)._compute_extension()
+
+    # -- access ----------------------------------------------------------
+
+    @api.model
+    def _get_permission_domain(self, operator, value, operation):
+        """A file marked "Only for" is narrower than its folder, never wider."""
+        domain = super()._get_permission_domain("in", [True], operation)
+        user_env = self.sudo(False).env
+        if not user_env.su:
+            groups = [("users", "in", [user_env.uid])]
+            if operation != "read":
+                groups.append((f"perm_inclusive_{operation}", "=", True))
+            Group = self.env["dms.access.group"].sudo()
+            # A group made in this transaction has its people computed on flush.
+            Group.flush_model(["users"])
+            allowed = Group.search(groups)
+            domain = Domain(domain) & (
+                Domain("pan_access_group_ids", "=", False)
+                | Domain("pan_access_group_ids", "in", allowed.ids)
+            )
+        return domain if operator == "in" else ~Domain(domain)
+
+    def check_access_token(self, access_token=False):
+        """What the link opens: this file by its own link, or by the link of a
+        folder when everyone who can open that folder can open this file.
+        No link opens a file in the folder of a record."""
+        dms_file = self.sudo()
+        if not dms_file or not access_token:
+            return False
+        folder = dms_file.directory_id
+        if folder.storage_id.pan_role == "records":
+            return False
+        if dms_file.access_token and consteq(dms_file.access_token, access_token):
+            return True
+        token_folder = folder._pan_of_link(access_token)
+        return (
+            bool(token_folder)
+            and not dms_file.pan_access_group_ids
+            and dms_file._pan_as_open_as(folder)
+            and folder._pan_link_opens(token_folder)
+        )
+
+    def _compute_access_warning(self):
+        super()._compute_access_warning()
+        for one in self.filtered(lambda f: f.sudo().storage_id.pan_role == "records"):
+            one.access_warning = one.directory_id._pan_no_link()
+
+    def get_portal_url(self, *args, **kwargs):
+        self.ensure_one()
+        self.check_access("read")
+        if self.sudo().storage_id.pan_role == "records":
+            raise UserError(self.sudo().directory_id._pan_no_link())
+        return super().get_portal_url(*args, **kwargs)
+
+    @api.depends("content_binary", "content_file", "attachment_id")
+    def _compute_content(self):
+        """Whoever can open the file can read it, also when it is the
+        attachment of a record they cannot open.
+
+        The folders of customers, projects and orders follow the record's own
+        access, so there the attachment is read as the user, as dms does. So is
+        one that is only chosen in a form: `_pan_check_attachment` did not see it.
+        """
+        linked = self.filtered(
+            lambda f: (
+                f.attachment_id
+                and f.attachment_id == f._origin.sudo().attachment_id
+                and f.sudo().storage_id.save_type != "attachment"
+            )
+        )
+        for dms_file, sudo_file in zip(linked, linked.sudo(), strict=True):
+            super(DmsFile, sudo_file)._compute_content()
+            dms_file.content = sudo_file.content
+        return super(DmsFile, self - linked)._compute_content()
+
+    def _pan_check_attachment(self, vals_list):
+        """Pointing a file at an attachment shows its content to everyone who
+        can open the file, so it takes read access to that attachment."""
+        ids = [vals["attachment_id"] for vals in vals_list if vals.get("attachment_id")]
+        if ids and not self.env.su:
+            self.env["ir.attachment"].browse(ids).check_access("read")
+
+    def _pan_check_destination(self):
+        """Moving a file takes the right to add files where it goes to. dms
+        asks only for write access to the file."""
+        if self.env.su:
+            return
+        self.flush_recordset(["directory_id"])
+        may_add = super()._get_permission_domain("in", [True], "create")
+        allowed = (
+            self.sudo()
+            .with_context(active_test=False)
+            .search(Domain("id", "in", self.ids) & Domain(may_add))
+        )
+        if self - allowed.sudo(False):
+            raise AccessError(
+                self.env._("You do not have the right to add files to this folder.")
+            )
+
+    def _pan_share_attachment(self, attachment_id, field=None, record=None):
+        """The id of a second attachment on the bytes of this one: for `field` of
+        this file, or an ordinary attachment of `record` (model, id)."""
+        res_model, res_id = record or (self._name, self.id)
+        columns = ", ".join(
+            f'"{name}"'
+            for name, stored in self.env["ir.attachment"]._fields.items()
+            if stored.store
+            and stored.column_type
+            and name not in ("id", "res_model", "res_id", "res_field", "access_token")
+        )
+        self.env.cr.execute(
+            f"""
+            INSERT INTO ir_attachment (res_model, res_id, res_field, {columns})
+            SELECT %s, %s, %s, {columns} FROM ir_attachment WHERE id = %s
+            RETURNING id
+            """,
+            [res_model, res_id, field, attachment_id],
+        )
+        return self.env.cr.fetchone()[0]
+
+    def _pan_is_of_record(self, folder=None):
+        """Whether the attachment is one of the record this folder is about.
+        If not, the file only points at it (a bill's PDF)."""
+        folder = (folder or self.directory_id).sudo()
+        attachment = self.sudo().attachment_id
+        return bool(
+            attachment
+            and folder.storage_id.save_type == "attachment"
+            and folder.res_id
+            and attachment.res_model == folder.res_model
+            and attachment.res_id == folder.res_id
+        )
+
+    def _pan_own_content(self):
+        """Stop pointing at the attachment: the same bytes, of this file. In the
+        folder of a record that is an attachment of that record."""
+        for dms_file in self.sudo().filtered("attachment_id"):
+            dms_file.flush_recordset()
+            folder, attachment = dms_file.directory_id, dms_file.attachment_id
+            attachment.flush_recordset()
+            if folder.storage_id.save_type == "attachment":
+                own = dms_file._pan_share_attachment(
+                    attachment.id, record=(folder.res_model, folder.res_id)
+                )
+            else:
+                dms_file._pan_share_attachment(attachment.id, "content_file")
+                own = False
+            dms_file.invalidate_recordset(["content_file", "content"])
+            dms_file._pan_echo({"attachment_id": own})
+
+    def _update_content_vals(self, vals, binary):
+        """New content of a file that is a record's attachment is new content
+        of that attachment: the chatter shows the same file."""
+        vals = super()._update_content_vals(vals, binary)
+        if self._pan_is_of_record():
+            self.sudo().attachment_id.with_context(dms_file=True).raw = binary
+            vals["content_file"] = False
+        return vals
+
+    def copy_data(self, default=None):
+        """A copy has its own content, also when the file is an attachment."""
+        vals_list = super().copy_data(default)
+        for dms_file, vals in zip(self, vals_list, strict=True):
+            if vals.get("attachment_id") and "attachment_id" not in (default or {}):
+                del vals["attachment_id"]
+                vals["content"] = dms_file.with_context(bin_size=False).content
+        return vals_list
+
+    def _pan_adopt_preview(self, attachment_id):
+        """Make a small picture that is there already the preview of this file.
+        For a migration, as superuser."""
+        self.ensure_one()
+        self.flush_recordset()  # else dms makes its own preview over this one
+        self.env.cr.execute(
+            """
+            UPDATE ir_attachment SET res_model = 'dms.file', res_id = %s,
+                   res_field = 'image_1920', public = false
+            WHERE id = %s
+            """,
+            [self.id, attachment_id],
+        )
+        for size in ("image_128", "image_256", "image_512", "image_1024"):
+            self._pan_share_attachment(attachment_id, size)
+        self.env["ir.attachment"].browse(attachment_id).invalidate_recordset()
+        self.invalidate_recordset()
+
+    def _pan_adopt_attachment(self, attachment_id, from_models=()):
+        """Make an attachment that is there already the content of this file,
+        without reading or copying it. For a migration, as superuser.
+
+        One that belongs to no record, or to a record of `from_models`, becomes
+        the file's own content. One that belongs to another record (a bill)
+        stays there, and the file points at it. One that is another file's
+        content by now is shared: a second attachment on the same stored bytes.
+        """
+        self.ensure_one()
+        cr = self.env.cr
+        self.flush_recordset()
+        cr.execute(
+            """
+            SELECT 1 FROM ir_attachment WHERE id = %s AND res_model = 'dms.file'
+                                          AND res_field = 'content_file'
+            """,
+            [attachment_id],
+        )
+        if cr.fetchone():
+            attachment_id = self._pan_share_attachment(attachment_id, "content_file")
+        cr.execute(
+            """
+            UPDATE ir_attachment SET res_model = 'dms.file', res_id = %s,
+                   res_field = 'content_file', public = false
+            WHERE id = %s AND (res_model IS NULL OR coalesce(res_id, 0) = 0
+                               OR res_model = ANY(%s)
+                               OR (res_model = 'dms.file' AND res_id = %s))
+            """,
+            [self.id, attachment_id, list(from_models), self.id],
+        )
+        own = bool(cr.rowcount)
+        cr.execute(
+            "SELECT mimetype, file_size, checksum FROM ir_attachment WHERE id = %s",
+            [attachment_id],
+        )
+        mimetype, size, checksum = cr.fetchone()
+        save_types = self.env["dms.storage"]._fields["save_type"]
+        label = dict(save_types._description_selection(self.env))[
+            "file" if own else "attachment"
+        ]
+        cr.execute(
+            """
+            UPDATE dms_file SET attachment_id = %s, mimetype = %s, size = %s,
+                   checksum = %s, extension = %s, human_size = %s, migration = %s,
+                   require_migration = false
+            WHERE id = %s
+            """,
+            [
+                None if own else attachment_id,
+                mimetype,
+                size or 0,
+                checksum,
+                guess_extension(self.name, mimetype),
+                human_size(size or 0),
+                label,
+                self.id,
+            ],
+        )
+        self.invalidate_recordset()
+
+    @api.depends("attachment_id")
+    def _compute_migration(self):
+        """A file that is a record's attachment is where it should be."""
+        linked = self.filtered("attachment_id")
+        linked.migration = self.env._("Attachment")
+        linked.require_migration = False
+        return super(DmsFile, self - linked)._compute_migration()
+
+    # -- names -----------------------------------------------------------
+
+    @api.constrains("name", "directory_id")
+    def _check_name(self):
+        """dms's rule, asked of the database: dms reads every file of the
+        folder for each file, which makes a large folder very slow."""
+        for dms_file in self:
+            if not check_name(dms_file.name):
+                raise ValidationError(self.env._("The file name is invalid."))
+        self.flush_recordset(["name", "directory_id", "active"])
+        self.env.cr.execute(
+            """
+            SELECT 1 FROM dms_file f JOIN dms_file other
+              ON other.directory_id = f.directory_id AND other.name = f.name
+             AND other.id != f.id AND other.active
+            WHERE f.id = ANY(%s) AND f.active LIMIT 1
+            """,
+            [self.ids],
+        )
+        if self.env.cr.fetchone():
+            raise ValidationError(
+                self.env._(
+                    "A file with the same name already exists in this directory."
+                )
+            )
+
     @api.model_create_multi
     def create(self, vals_list):
+        # A default counts as well: everyone can set their own.
+        default = self.default_get(["attachment_id"])
+        self._pan_check_attachment([dict(default, **vals) for vals in vals_list])
+        # A link in a record's folder is no attachment of that record: naming
+        # the attachment, none, keeps dms from making an empty one.
+        vals_list = [
+            dict({"attachment_id": False}, **vals)
+            if vals.get("pan_url") and not vals.get("content")
+            else vals
+            for vals in vals_list
+        ]
         files = super().create(vals_list)
         files._pan_size_from_attachment()
         files._pan_upload()
@@ -121,6 +471,7 @@ class DmsFile(models.Model):
                     dms_file._pan_echo({"pan_remote_ref": ref})
 
     def write(self, vals):
+        self._pan_check_attachment([vals])
         if self.env.context.get("pan_provider_echo"):
             return super().write(vals)
         old_names = {f.id: f.name for f in self} if "name" in vals else {}
@@ -129,8 +480,19 @@ class DmsFile(models.Model):
             before = {
                 f.id: (f._pan_provider_name(), f.sudo().directory_id) for f in self
             }
+        of_record = self.browse()
+        after = {}
+        if before:
+            if "pan_company_id" not in vals:
+                after = self._pan_companies_after_records()
+            of_record = self.filtered(lambda f: f._pan_is_of_record())
         res = super().write(vals)
         if before:
+            self._pan_check_destination()
+            self._pan_follow_company(after)
+            # The record keeps its attachment and loses it one day; what was
+            # moved out of its folder stays.
+            of_record.filtered(lambda f: not f._pan_is_of_record())._pan_own_content()
             self._pan_moved(before)
         if CONTENT_FIELDS & set(vals):
             self._pan_upload()
@@ -147,4 +509,24 @@ class DmsFile(models.Model):
         for name, files in self._pan_by_provider().items():
             for dms_file in files:
                 dms_file._pan_call(name, "_delete")
+        # The attachment goes with the file when it is one of the record whose
+        # folder this is, unless another file shows it too. Any other file only
+        # points at it (a bill's PDF).
+        linked = self.sudo().filtered("attachment_id")
+        elsewhere = (
+            linked.with_context(active_test=False)
+            .search(
+                [
+                    ("attachment_id", "in", linked.attachment_id.ids),
+                    ("id", "not in", self.ids),
+                ]
+            )
+            .attachment_id
+            if linked
+            else linked.attachment_id
+        )
+        pointers = linked.filtered(
+            lambda f: not f._pan_is_of_record() or f.attachment_id in elsewhere
+        )
+        pointers._pan_echo({"attachment_id": False})
         return super().unlink()

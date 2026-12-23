@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <record id="view_dms_file_form" model="ir.ui.view">
+        <field name="name">dms.file.form.pan_documents</field>
+        <field name="model">dms.file</field>
+        <field name="inherit_id" ref="dms.view_dms_file_form" />
+        <field name="arch" type="xml">
+            <field name="content" position="attributes">
+                <attribute name="required">not pan_url</attribute>
+                <attribute name="invisible">pan_url and not content</attribute>
+            </field>
+            <field name="content" position="after">
+                <field
+                    name="pan_url"
+                    widget="url"
+                    invisible="content and not pan_url"
+                    placeholder="https://"
+                />
+            </field>
+            <field name="category_id" position="before">
+                <field name="pan_owner_id" widget="many2one_avatar_user" />
+                <field name="pan_partner_id" />
+                <field name="pan_record_ref" options="{'no_create': True}" />
+            </field>
+            <field name="locked_by" position="after">
+                <field
+                    name="pan_company_id"
+                    groups="base.group_multi_company"
+                    placeholder="Every company"
+                    options="{'no_create': True}"
+                    invisible="storage_id_save_type == 'attachment'"
+                />
+                <field
+                    name="pan_access_group_ids"
+                    widget="many2many_tags"
+                    placeholder="Everyone who can open the folder"
+                    invisible="storage_id_save_type == 'attachment'"
+                />
+            </field>
+        </field>
+    </record>
+
+    <record id="view_dms_file_kanban" model="ir.ui.view">
+        <field name="name">dms.file.kanban.pan_documents</field>
+        <field name="model">dms.file</field>
+        <field name="inherit_id" ref="dms.view_dms_file_kanban" />
+        <field name="arch" type="xml">
+            <field name="mimetype" position="after">
+                <field name="pan_url" />
+            </field>
+            <xpath expr="//a[hasclass('o_kanban_dms_file_preview')]" position="attributes">
+                <attribute name="t-if">!record.pan_url.raw_value</attribute>
+            </xpath>
+            <xpath expr="//a[hasclass('o_kanban_dms_file_preview')]" position="after">
+                <a
+                    t-if="record.pan_url.raw_value"
+                    class="h-100 d-flex align-items-center justify-content-center"
+                    t-att-href="record.pan_url.raw_value"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open the link"
+                >
+                    <i class="fa fa-link fa-3x text-muted" />
+                </a>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_dms_file_tree" model="ir.ui.view">
+        <field name="name">dms.file.list.pan_documents</field>
+        <field name="model">dms.file</field>
+        <field name="inherit_id" ref="dms.view_dms_file_tree" />
+        <field name="arch" type="xml">
+            <field name="write_date" position="before">
+                <field name="pan_owner_id" widget="many2one_avatar_user" optional="show" />
+                <field name="pan_partner_id" optional="show" />
+                <field name="pan_record_ref" optional="hide" />
+            </field>
+        </field>
+    </record>
+
+    <record id="search_dms_file" model="ir.ui.view">
+        <field name="name">dms.file.search.pan_documents</field>
+        <field name="model">dms.file</field>
+        <field name="inherit_id" ref="dms.search_dms_file" />
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="tag_ids" />
+                <field name="pan_owner_id" />
+                <field name="pan_partner_id" operator="child_of" />
+            </field>
+            <filter name="filter_user" position="attributes">
+                <attribute name="domain">[('pan_owner_id', '=', uid)]</attribute>
+            </filter>
+            <filter name="filter_user" position="after">
+                <filter
+                    string="Links"
+                    name="filter_links"
+                    domain="[('pan_url', '!=', False)]"
+                />
+            </filter>
+            <filter name="group_directory" position="after">
+                <filter
+                    string="Owner"
+                    name="group_owner"
+                    context="{'group_by': 'pan_owner_id'}"
+                />
+                <filter
+                    string="Contact"
+                    name="group_partner"
+                    context="{'group_by': 'pan_partner_id'}"
+                />
+            </filter>
+        </field>
+    </record>
+</odoo>

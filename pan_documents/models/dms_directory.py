@@ -1,20 +1,60 @@
 # Copyright 2026 Pantalytics
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+import logging
+
 from odoo import api, fields, models
 from odoo.addons.dms.tools.file import check_name
 from odoo.addons.mail.tools.alias_error import AliasError
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.fields import Command
+
+_logger = logging.getLogger(__name__)
+
+# Who opens a folder: its access groups, or the record it belongs to.
+ACCESS_FIELDS = {
+    "group_ids",
+    "complete_group_ids",
+    "inherit_group_ids",
+    "model_id",
+    "pan_role",
+    "res_id",
+    "res_model",
+}
+OPERATIONS = ("read", "create", "write", "unlink")
+
+
+def ids_after(commands, ids=()):
+    """The ids these x2many commands leave, or None when they make or change
+    records themselves."""
+    ids = set(ids)
+    for command in commands or []:
+        kind, *rest = (
+            command if isinstance(command, (list, tuple)) else (Command.LINK, command)
+        )
+        if kind == Command.LINK:
+            ids.add(rest[0])
+        elif kind == Command.UNLINK:
+            ids.discard(rest[0])
+        elif kind in (Command.CLEAR, Command.SET):
+            ids = set(rest[1]) if kind == Command.SET else set()
+        else:
+            return None
+    return ids
 
 
 class DmsDirectory(models.Model):
     _inherit = "dms.directory"
 
-    # Each new folder searches on these: the sibling check on complete_name,
-    # its mail alias on alias_id. Without an index each read every folder.
-    # (`name` has one from dms.)
-    complete_name = fields.Char(index=True)
+    # Each new folder searches its mail alias on alias_id. Without an index
+    # that read every folder. (`name` and `parent_id` have one from dms.)
     alias_id = fields.Many2one(index=True)
 
+    pan_owner_id = fields.Many2one(
+        "res.users",
+        string="Owner",
+        index=True,
+        default=lambda self: self._pan_default_owner(),
+    )
     pan_role = fields.Selection(
         [
             ("company", "Company"),
@@ -37,7 +77,7 @@ class DmsDirectory(models.Model):
 
         dms loads every sibling and compares their display names in Python,
         so a folder under Customers cost the whole of Customers. Siblings
-        share a parent, so equal display names are equal complete names,
+        share a parent, so equal display names are an equal name and code,
         which one search finds.
         """
         Directory = self.sudo()
@@ -54,7 +94,8 @@ class DmsDirectory(models.Model):
             if Directory.search_count(
                 siblings
                 + [
-                    ("complete_name", "=", record.complete_name),
+                    ("name", "=", record.name),
+                    ("code", "=", record.code),
                     ("id", "!=", record.id),
                 ],
                 limit=1,
@@ -62,6 +103,253 @@ class DmsDirectory(models.Model):
                 raise ValidationError(
                     self.env._("A directory with the same name already exists.")
                 )
+
+    def init(self):
+        """Up to 19.0.1.3.0 there was an index on the full path of a folder.
+        PostgreSQL refuses a value over 2704 bytes in it, so a deep folder could
+        not be made. An uninstall of that version left it too, so this is no
+        migration."""
+        self.env.cr.execute("DROP INDEX IF EXISTS dms_directory__complete_name_index")
+
+    # -- who opens it ------------------------------------------------------
+
+    @api.model
+    def _pan_refuse_access(self):
+        raise AccessError(
+            self.env._(
+                "Only a manager of Documents can say who opens a folder. Leave "
+                "its groups as they are: it opens for the people of the folder "
+                "it is in."
+            )
+        )
+
+    @api.model
+    def _pan_check_values(self, vals_list):
+        complete = super()._pan_check_values(vals_list)
+        if not self._pan_decides_access():
+            for vals in complete:
+                named = any(
+                    ids_after(vals.get(name)) != set()
+                    for name in ("group_ids", "complete_group_ids")
+                )
+                if named or vals.get("pan_role") or not vals["inherit_group_ids"]:
+                    self._pan_refuse_access()
+        return complete
+
+    def _pan_check_access_values(self, vals):
+        """Writing what a folder has already is no change."""
+        if not ACCESS_FIELDS & set(vals) or self._pan_decides_access():
+            return
+        for folder in self.sudo():
+            for name in ACCESS_FIELDS & set(vals):
+                field, value = self._fields[name], vals[name]
+                now = folder[name]
+                if field.type == "many2many":
+                    same = ids_after(value, now.ids) == set(now.ids)
+                else:
+                    same = (field.convert_to_write(now, folder) or False) == (
+                        value or False
+                    )
+                if not same:
+                    self._pan_refuse_access()
+
+    def _pan_people(self):
+        """{operation: ids of the people who may do that here}"""
+        groups = self.sudo().complete_group_ids
+        return {
+            operation: set(
+                groups.filtered(
+                    lambda g, op=operation: op == "read" or g[f"perm_inclusive_{op}"]
+                ).users.ids
+            )
+            for operation in OPERATIONS
+        }
+
+    def _pan_check_not_wider(self, before):
+        """A move opens a folder to nobody new, unless a manager moves it."""
+        for folder in self:
+            people, company = before[folder.id]
+            now = folder._pan_people()
+            if any(now[operation] - people[operation] for operation in OPERATIONS) or (
+                company and company != folder.sudo().pan_company_id
+            ):
+                raise AccessError(
+                    self.env._(
+                        "Moving %(folder)s there gives people rights they do not "
+                        "have in it now. Ask a manager of Documents to move it.",
+                        folder=folder.sudo().name,
+                    )
+                )
+
+    def write(self, vals):
+        self._pan_check_access_values(vals)
+        moved = "parent_id" in vals
+        before = {}
+        if moved and not self._pan_decides_access():
+            before = {
+                one.id: (one._pan_people(), one.sudo().pan_company_id) for one in self
+            }
+        after = {}
+        if moved and "pan_company_id" not in vals:
+            after = self._pan_companies_after_records()
+        res = super().write(vals)
+        if moved or "pan_company_id" in vals:
+            self._pan_follow_company(after)
+            inside = self.sudo().with_context(active_test=False)
+            inside = inside.filtered("pan_company_id")
+            inside.child_directory_ids._pan_follow_company()
+            inside.file_ids._pan_follow_company()
+        if moved:
+            # dms asks only for write access to what is moved.
+            self.flush_recordset()
+            self._check_access_dms_record("create")
+            if before:
+                self._pan_check_not_wider(before)
+        return res
+
+    def unlink(self):
+        """With the archived files, and not when it holds what one cannot see."""
+        full = self.with_context(active_test=False)
+        for model, field in (
+            ("dms.file", "directory_id"),
+            ("dms.directory", "parent_id"),
+        ):
+            inside = full.env[model]
+            domain = [(field, "in", self.ids)]
+            hidden = inside.sudo().search(domain) - inside.search(domain).sudo()
+            if hidden:
+                raise UserError(
+                    self.env._(
+                        "%s holds files or folders you cannot open, so you cannot "
+                        "delete it.",
+                        ", ".join(hidden[field].mapped("name")),
+                    )
+                )
+        return super(DmsDirectory, full).unlink()
+
+    # -- links -------------------------------------------------------------
+
+    def _pan_link_opens(self, token_folder):
+        """Whether the link of `token_folder` opens this folder.
+
+        It opens what everyone who can open that folder can open: not a
+        folder with its own access, nor what is below one. A record's folder
+        holds the files of internal notes, so no link opens it.
+        """
+        folder = self.sudo()
+        seen = set()
+        while folder and folder.id not in seen:
+            if folder.storage_id.pan_role == "records":
+                return False
+            if folder == token_folder:
+                return True
+            parent = folder.parent_id
+            if not folder.inherit_group_ids or not folder._pan_as_open_as(parent):
+                return False
+            seen.add(folder.id)
+            folder = parent
+        return False
+
+    @api.model
+    def _pan_of_link(self, access_token):
+        """The folder this is the link of."""
+        if not access_token:
+            return self.browse()
+        return self.sudo().search([("access_token", "=", access_token)], limit=1)
+
+    def check_access_token(self, access_token=False):
+        token_folder = self._pan_of_link(access_token)
+        return bool(self and token_folder) and all(
+            folder._pan_link_opens(token_folder) for folder in self
+        )
+
+    @api.depends_context("uid")
+    def _compute_access_warning(self):
+        super()._compute_access_warning()
+        for folder in self.filtered(
+            lambda f: f.sudo().storage_id.pan_role == "records"
+        ):
+            folder.access_warning = folder._pan_no_link()
+
+    @api.model
+    def _pan_no_link(self):
+        return self.env._(
+            "The files of a customer, project or order are not shared by link: "
+            "the attachments of internal notes are among them. Put what may be "
+            "shared in a folder under Company and share that."
+        )
+
+    def get_portal_url(self, *args, **kwargs):
+        self.ensure_one()
+        self.check_access("read")
+        if self.sudo().storage_id.pan_role == "records":
+            raise UserError(self._pan_no_link())
+        return super().get_portal_url(*args, **kwargs)
+
+    def _pan_adopt_address(self, alias_id, name, contact, domain_id):
+        """Mail to an address that is there already makes files in this folder.
+        For a migration, as superuser. False when something else uses it.
+
+        `alias_id` is the alias that had the address; it loses it.
+        """
+        self.ensure_one()
+        Alias = self.env["mail.alias"]
+        same = [("alias_name", "=", name), ("alias_domain_id", "=", domain_id)]
+        if Alias.search_count(same + [("id", "!=", alias_id)], limit=1):
+            return False
+        Alias.browse(alias_id).exists().alias_name = False
+        contacts = dict(self._fields["alias_contact"]._description_selection(self.env))
+        self.write(
+            {
+                "alias_name": name,
+                "alias_process": "files",
+                "alias_contact": contact if contact in contacts else "followers",
+            }
+        )
+        return True
+
+    @api.model
+    def message_new(self, msg_dict, custom_values=None):
+        """A mail makes a folder as superuser: the defaults of the address do
+        not say who opens it, and bring no other records along."""
+        values = {
+            name: value
+            for name, value in (custom_values or {}).items()
+            if name not in ACCESS_FIELDS
+            and name in self._fields
+            and self._fields[name].type not in ("one2many", "many2many")
+        }
+        return super().message_new(msg_dict, custom_values=values)
+
+    def _pan_mail_refused(self, msg_dict):
+        """Whether this sender may not add files here by answering a mail.
+
+        The rule of the address of this folder, or of the nearest folder above
+        that has one. Without any address: colleagues only.
+        """
+        folder = self.sudo()
+        while folder and not folder.alias_name:
+            folder = folder.parent_id
+        if folder:
+            return bool(folder._alias_get_error(None, msg_dict, folder.alias_id))
+        return not self._pan_is_colleague(msg_dict)
+
+    @api.model
+    def _pan_is_colleague(self, msg_dict):
+        author = self.env["res.partner"].sudo().browse(msg_dict.get("author_id"))
+        return bool(author.user_ids.filtered(lambda user: not user.share))
+
+    def _process_message(self, msg_dict, extra_values=False):
+        """An answer to a mail reaches the folder without passing its address,
+        so the sender is checked here as well."""
+        if self._pan_mail_refused(msg_dict):
+            _logger.info(
+                "Documents Pro: no files taken from a mail to folder %s, its "
+                "sender may not add files there",
+                self.id,
+            )
+            return
+        return super()._process_message(msg_dict, extra_values=extra_values)
 
     def _alias_get_error(self, message, message_dict, alias):
         """The documents@ address takes mail from colleagues only.
@@ -77,8 +365,7 @@ class DmsDirectory(models.Model):
         inbox = self.sudo().search([("pan_role", "=", "inbox")], limit=1)
         if not inbox or alias != inbox.alias_id:
             return False
-        author = self.env["res.partner"].browse(message_dict.get("author_id"))
-        if not author.sudo().user_ids.filtered(lambda u: not u.share):
+        if not self._pan_is_colleague(message_dict):
             return AliasError(
                 "error_pan_documents_colleagues",
                 self.env._("restricted to colleagues"),

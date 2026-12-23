@@ -1,5 +1,11 @@
 # Copyright 2026 Pantalytics
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+import base64
+from unittest.mock import patch
+
+from odoo.exceptions import UserError, ValidationError
+from odoo.tests import new_test_user
+
 from .common import DocumentsCase
 
 
@@ -15,6 +21,12 @@ class TestSetup(DocumentsCase):
             folder = self.folder(role)
             self.assertEqual(folder.name, name)
             self.assertEqual(folder.parent_id, root)
+
+    def test_the_menu_has_our_icon(self):
+        menu = self.env.ref("dms.main_menu_dms")
+        self.assertEqual(menu.web_icon, "pan_documents,static/description/icon.png")
+        self.assertTrue(menu.web_icon_data)
+        self.assertIn(menu, menu.with_user(self.env.ref("base.user_admin")).search([]))
 
     def test_records_storage_and_roots(self):
         storage = self.env["dms.storage"].search([("pan_role", "=", "records")])
@@ -95,6 +107,52 @@ class TestSetup(DocumentsCase):
         self.assertEqual(len(self.folder("inbox")), 1)
         self.assertEqual(len(self.folder("company")), 1)
 
+    def test_deleted_stays_deleted(self):
+        """The setup runs on every start and upgrade: what a manager deleted
+        does not come back, and nothing stops."""
+        self.folder("inbox").unlink()
+        self.folder("purchases").unlink()
+        self.folder("customers").unlink()
+        self.env["dms.access.group"].search([("pan_role", "!=", False)]).unlink()
+        self.env.ref("pan_documents.button_res_partner").unlink()
+        self.setup._pan_ensure()
+        for role in ("inbox", "purchases", "customers"):
+            self.assertFalse(self.folder(role))
+        self.assertFalse(
+            self.env["dms.access.group"].search([("pan_role", "!=", False)])
+        )
+        self.assertFalse(
+            self.env.ref("pan_documents.button_res_partner", raise_if_not_found=False)
+        )
+        # Daily work goes on without the folder.
+        partner = self.company("Later Ltd")
+        partner.message_post(body="Hi", attachments=[("a.txt", b"a")])
+        partner.name = "Later and Sons"
+        with self.assertRaises(UserError):
+            partner.action_pan_documents()
+
+    def test_storages_deleted(self):
+        storages = self.env["dms.storage"].search([("pan_role", "!=", False)])
+        storages.root_directory_ids.unlink()
+        storages.unlink()
+        self.setup._pan_ensure()
+        self.assertFalse(self.env["dms.storage"].search([("pan_role", "!=", False)]))
+        self.assertFalse(self.folder("company"))
+
+    def test_app_comes_back(self):
+        """After an uninstall and an install Projects is made again."""
+        self.require("project.project", "Project")
+        self.folder("projects").unlink()
+        available = type(self.setup)._pan_available
+        with patch.object(
+            type(self.setup), "_pan_available", lambda s: ["res.partner"]
+        ):
+            self.setup._pan_ensure()
+        self.assertFalse(self.folder("projects"))
+        self.assertIn("project.project", available(self.setup))
+        self.setup._pan_ensure()
+        self.assertTrue(self.folder("projects"))
+
     def test_onboarding_done(self):
         self.assertEqual(self.env.company.documents_onboarding_state, "done")
 
@@ -103,6 +161,7 @@ class TestSetup(DocumentsCase):
         Group.search([("pan_role", "!=", False)]).pan_role = False
         theirs = Group.search([("name", "=", "Documents user")])
         theirs.write({"perm_unlink": True, "group_ids": [(5, 0, 0)]})
+        self.setup._pan_set_made(set())
         self.setup._pan_ensure()
         self.assertTrue(theirs.perm_unlink)
         self.assertFalse(theirs.group_ids)
@@ -111,3 +170,50 @@ class TestSetup(DocumentsCase):
         self.assertNotEqual(ours, theirs)
         self.assertEqual(ours.name, "Documents user(1)")
         self.assertEqual(ours.group_ids, self.env.ref("dms.group_dms_user"))
+
+    def test_a_deep_folder(self):
+        """The path of a folder may be longer than an index can hold."""
+        folder = self.folder("purchases")
+        for number in range(16):
+            name = f"{number} " + "".join(
+                chr(0x4E00 + (number * 97 + i) % 20000) for i in range(80)
+            )
+            folder = folder.create({"name": name, "parent_id": folder.id})
+        self.env.flush_all()
+        self.assertGreater(len(folder.complete_name.encode()), 2704)
+        with self.assertRaises(ValidationError):
+            folder.create({"name": folder.name, "parent_id": folder.parent_id.id})
+
+    def test_second_company(self):
+        """Someone of a second company only does the same daily work."""
+        other = self.env["res.company"].create({"name": "Second Company"})
+        user = new_test_user(
+            self.env,
+            login="docs_second",
+            groups="base.group_user,base.group_partner_manager,dms.group_dms_user",
+            company_id=other.id,
+            company_ids=[(6, 0, other.ids)],
+        )
+        purchases = self.folder("purchases").with_user(user)
+        mine = purchases.env["dms.file"].create(
+            {
+                "name": "Quote.txt",
+                "directory_id": purchases.id,
+                "content": base64.b64encode(b"quote"),
+            }
+        )
+        mine.name = "Quote 2.txt"
+        folder = purchases.env["dms.directory"].create(
+            {"name": "Ours", "parent_id": purchases.id}
+        )
+        mine.directory_id = folder
+        partner = (
+            self.env["res.partner"]
+            .with_user(user)
+            .create({"name": "Customer of two", "is_company": True})
+        )
+        partner.message_post(body="Hi", attachments=[("contract.txt", b"signed")])
+        action = partner.action_pan_documents()
+        files = self.File.with_user(user).search(action["domain"])
+        self.assertEqual(files.mapped("name"), ["contract.txt"])
+        self.assertEqual(files.content, base64.b64encode(b"signed"))
