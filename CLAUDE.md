@@ -12,6 +12,7 @@ tools/ci_test.sh                                  # Docker: official odoo:19.0 i
 OCA_DMS=/path/to/oca/dms ODOO_SRC=/path/to/odoo ODOO_PYTHON=/path/to/python tools/ci_test.sh   # no Docker
 BASE_REF=origin/main tools/ci_version_bump.sh
 ruff check . && ruff format --check .
+BASE=http://127.0.0.1:8069 DB=documents tools/e2e/run.sh   # docs/SCENARIOS.md, against a throwaway Odoo
 ```
 
 `ci_test.sh` installs Sales and Project too, runs OCA dms's tests next to
