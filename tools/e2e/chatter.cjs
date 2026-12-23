@@ -57,6 +57,18 @@ const {world, ref} = require("./people.cjs");
         await s.user.call("dms.file", "unlink", [[file]]);
         return (await admin.call("ir.attachment", "search_count", [[["id", "=", attachment]]])) === 0;
     });
+    await check("C17", "a message with a file over the limit and a small one is posted with both", async () => {
+        const before = await names("res.partner", partner);
+        const ids = [];
+        for (const [name, size] of [["film.mp4", 26 * 1024 * 1024], ["small.txt", 1]]) {
+            ids.push(await s.user.create("ir.attachment", {name, datas: Buffer.alloc(size, 65).toString("base64"), res_model: "mail.compose.message", res_id: 0}));
+        }
+        await s.user.call("res.partner", "message_post", [[partner]], {body: "both", attachment_ids: ids});
+        const on = await admin.call("ir.attachment", "search_count", [[["id", "in", ids], ["res_model", "=", "res.partner"], ["res_id", "=", partner]]]);
+        const added = (await names("res.partner", partner)).filter((n) => !before.includes(n)).join();
+        const notes = await admin.call("mail.message", "search_count", [[["model", "=", "res.partner"], ["res_id", "=", partner], ["body", "ilike", "Not in Documents: film.mp4"]]]);
+        return (on === 2 && added === "small.txt" && notes === 1) || [on, added, notes];
+    });
     const [{partner_id}] = await admin.call("res.users", "read", [[w.people.portal.id], ["partner_id"]]);
     const [product] = await admin.call("product.product", "search", [[["sale_ok", "=", true]]], {limit: 1});
     const order = await admin.create("sale.order", {partner_id: partner_id[0], order_line: [[0, 0, {product_id: product, product_uom_qty: 1}]]});

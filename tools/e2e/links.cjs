@@ -50,6 +50,21 @@ const {world} = require("./people.cjs");
         const got = [await download(own, own_key), await download(own, key), await visitor.page(`/web/content/dms.file/${own}/content?access_token=${own_key}`)];
         return got.every((r) => r.text !== "own" && r.status < 500) || got.map((r) => r.text.slice(0, 20));
     });
+    await check("L27", "a link stays after a move in the same folder tree, and ends when the file closes further", async () => {
+        const id = await w.file(admin, shared, "moves.txt", "moves");
+        const its = await token("dms.file", id);
+        await admin.call("dms.file", "write", [[id], {directory_id: sub}]);
+        const moved = (await download(id, its)).text;
+        const pay = await admin.create("dms.access.group", {name: `Pay ${RUN}`});
+        await admin.call("dms.file", "write", [[id], {pan_access_group_ids: [[4, pay]]}]);
+        const after = (await download(id, its)).text;
+        const notes = await admin.call("mail.message", "search_count", [[["model", "=", "dms.file"], ["res_id", "=", id], ["body", "ilike", "Link ended: access changed."]]]);
+        return (moved === "moves" && after !== "moves" && notes === 1) || [moved, after.slice(0, 40), notes];
+    });
+    await check("L28", "nonsense in the link opens the page of a wrong link", async () => {
+        const got = [await page(shared, "a%00b"), await download(first, "a%00b")];
+        return got.every((r) => r.status < 500 && r.text !== "first" && !r.text.includes("first.txt")) || got.map((r) => r.status);
+    });
     await check("L11", "an empty file downloads as an empty file", async () => {
         const id = await w.file(admin, shared, "empty.txt", "");
         const r = await download(id, key);

@@ -78,10 +78,11 @@ const {world} = require("./people.cjs");
         await admin.call("ir.config_parameter", "set_param", ["dms.forbidden_extensions", ""]);
         return (Boolean(said[0].error) && Boolean(said[1].id)) || said;
     });
-    await check("U22", "ten uploads at the same moment all arrive", async () => {
+    await check("U22", "ten uploads at the same moment all arrive, each with its own name", async () => {
         const id = await folder(s.user, "Rush", top);
         await Promise.all([...Array(10)].map(() => send(s.user, id, [["photo.jpg", "x"]])));
-        return (await names(id)).length === 10 || (await names(id)).length;
+        const got = await names(id);
+        return new Set(got).size === 10 || got;
     });
 
     // Folders
@@ -118,8 +119,9 @@ const {world} = require("./people.cjs");
         await s.user.call("dms.file", "action_archive", [[file]]);
         const no = await refused(s.user.call("dms.directory", "unlink", [[id]]));
         await s.manager.call("dms.directory", "unlink", [[id]]);
-        const left = await admin.call("dms.file", "search_count", [[["id", "=", file], ["active", "in", [true, false]]]]);
-        return (Boolean(no) && left === 0) || [no, left];
+        const files = await admin.call("dms.file", "search_count", [[["id", "=", file], ["active", "in", [true, false]]]]);
+        const folders = await admin.call("dms.directory", "search_count", [[["id", "in", [id, sub]]]]);
+        return (Boolean(no) && files === 0 && folders === 0) || [no, files, folders];
     });
     await check("D12", "archive and restore a file, as a user", async () => {
         const id = await w.file(s.user, top, "trash.txt", "x");
@@ -128,13 +130,13 @@ const {world} = require("./people.cjs");
         await s.user.call("dms.file", "action_unarchive", [[id]]);
         return (away && (await names(top)).includes("trash.txt")) || away;
     });
-    await check("D13", "restoring next to a new file of the same name leaves two names", async () => {
+    await check("D13", "a file restored next to a new one of the same name gets a number", async () => {
         const id = await w.file(s.user, top, "back.txt", "old");
         await s.user.call("dms.file", "action_archive", [[id]]);
         await w.file(s.user, top, "back.txt", "new");
-        const said = await refused(s.user.call("dms.file", "action_unarchive", [[id]]));
-        const got = (await names(top)).filter((n) => n.startsWith("back"));
-        return Boolean(said) || new Set(got).size === 2 || got;
+        await s.user.call("dms.file", "action_unarchive", [[id]]);
+        const got = (await names(top)).filter((n) => n.startsWith("back")).sort().join();
+        return got === "back(1).txt,back.txt" || got;
     });
     await check("D14", "copying a file keeps the text and changes the name", async () => {
         const id = await w.file(s.user, top, "copy.txt", "same");

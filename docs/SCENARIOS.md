@@ -33,7 +33,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | U19 | plain | Uploads into a folder of Documents | Refused | http, folders |
 | U20 | user | Uploads into a folder deleted a moment ago | Refused, no crash | http, folders |
 | U21 | user | An extension that is not allowed, in capitals | Refused | http, folders |
-| U22 | user | Ten uploads of `photo.jpg` in the same second | Ten files | http, folders |
+| U22 | user | Ten uploads of `photo.jpg` in the same second | Ten files, each with its own name | http, folders |
 | X01 | user | A broken PNG, JPG, PDF and SVG | All go in, with an icon | http, folders; unit, names |
 | X10 | user | Drops a folder from the desktop | Says it was not uploaded | ✗ a browser test cannot drop a real folder |
 | X11 | user | A virus | Refused | ✗ Odoo has no scanner |
@@ -54,10 +54,11 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | D03 | user | Forty folders deep | Works, the path is right | http, folders |
 | D04-D09 | user | Folder names: empty, spaces, slash, 500 letters, HTML, emoji | Made, or refused in plain words | http, folders |
 | D10 | user | Two folders with one name | Refused | http, folders |
-| D11 | user, manager | Deletes a folder with subfolders and an archived file | A user may not, a manager can, nothing is left | http, folders |
+| D11 | user, manager | Deletes a folder with a subfolder and an archived file in it | A user may not. A manager can, and folders and file are gone | http, folders |
 | D12 | user | Archives and restores by RPC | It is back | http, folders |
-| D13 | user | Restores next to a newer file of the same name | Numbered | http, folders; unit, names |
+| D13 | user | Restores a file next to a newer one of the same name, also one of 255 bytes | It comes back with a number, in 255 bytes | http, folders (a short name); unit, names |
 | D14 | user | Copies a file | Same content, another name | http, folders; unit, content |
+| D16 | user | Copies a folder with `scan.pdf` and `scan(1).pdf` in it | Both are in the copy | unit, names |
 | D15 | user | Moves a file next to one of the same name | Refused in words | http, folders |
 | K01 | user, manager | One locks, the other changes, archives, deletes, unlocks | Refused, until the first unlocks | http, folders |
 | X02 | user | A link `javascript:` | Refused | http, folders |
@@ -74,7 +75,10 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 |---|---|---|---|---|
 | R | user, plain, elsewhere, portal | Read, search, count, group, export, change, move, copy, share, lock and delete a file in a closed folder, one that is Only for others, one of another company and one of a closed project | Nothing of it, not even the name | http, rights |
 | R | the same | The same files by `/web/content`, `/web/image`, portal page, download and chatter address | Closed | http, rights |
-| F | the same | Reads, searches, changes, fills and moves a closed folder | Closed | http, rights |
+| F | the same | Reads and searches a closed folder, opens its page and the folder tree, pulls it into a folder of their own, makes a file or folder in it | Closed | http, rights |
+| F2 | user | Names a closed folder in a form, or as the place of a copy | Refused, its path is not shown | unit, follows |
+| F3 | user, manager | Fills in what follows from the folder: storage, path, company of the storage | Refused in words, also in a new file and in an import | unit, follows |
+| F4 | user | Tags beside the files | Only those of files they can open | unit, follows |
 | P | visitor, portal | Every address of a file and folder, without a link | Closed | http, rights |
 | A01 | salesperson | Files of a colleague's order | Closed | unit, access |
 | A02 | portal | Files of their own order and company | Closed | unit, access |
@@ -100,6 +104,9 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | L20 | visitor | A folder of 300 files | Opens | http, links |
 | L21-L22 | visitor | Searches and sorts, also with nonsense in the address | Only what the link opens, no error page | http, links |
 | L26 | visitor | A closed subfolder, a file Only for, a file of another company in the shared folder | Not named, not opened | unit, links and file_fields |
+| L27 | manager | The file or folder closes further: moved, *Only for*, groups, company, also of a folder above | The link ends, with a note; a move among equally open folders keeps it | http, links; unit, links |
+| L28 | visitor | A link with a zero byte in it | The page of a wrong link | http, links; unit, links |
+| L29 | portal | Downloads a file from an attachment storage | The file | unit, links |
 | L23 | manager | Stops sharing and shares again | The old link is closed, there is a new one | http, links; unit, links |
 | L24 | visitor | A link with an end date, on the last day and after it | Opens, then closed | http, links; unit, links |
 | L25 | user who only reads | Stops sharing | Refused | http, links; unit, links |
@@ -114,11 +121,12 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | C01 | user, plain | Three messages with `image.png` | Three files in one folder | http, chatter; unit, names |
 | C02-C06 | user | Names with a slash, 300 letters, `..`, HTML | The message is posted, the file has a safe name | http, chatter; unit, names |
 | C07 | user | An empty file | Posted | http, chatter |
+| C17 | user | A message with a file over the limit, or of a type that is not allowed, next to a small one | Posted with all of them; a note names what is not in Documents | http, chatter; unit, names |
 | C08 | plain | Deletes the attachment | Gone from Documents | http, chatter |
 | C09 | user | Deletes the file | Gone from the chatter | http, chatter; unit, attachments |
 | C10 | portal | Sends `po.pdf` twice on their order | Two files in one folder | http, chatter |
 | C11 | portal | Opens Documents on the portal | None of it | http, chatter |
-| C12 | user | Presses Documents three times at once | One folder | http, chatter |
+| C12 | user | Presses Documents three times at once | One folder | http, chatter; unit, two_at_once |
 | C13 | user | The customer is archived | Folder and files stay | http, chatter |
 | C14 | admin | The customer is deleted | The folder goes too | http, chatter; unit, record_folders |
 | C16 | user | A customer named with a slash, HTML and emoji | Gets a folder | http, chatter |
@@ -134,6 +142,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | E02 | customer, stranger | Mails to `documents@` | Nothing goes in | unit, mail_in |
 | E03 | customer | Answers a mail from a folder | Nothing goes in | unit, mail_in |
 | E04 | colleague | Slash in a name, the same name twice, broken picture, empty file | Five files | unit, mail_in |
+| E08 | colleague | A file over the limit and one of a type that is not allowed, next to a small one | The small one goes in; a note on the Inbox names the others | unit, mail_in |
 | E05 | colleague | The same mail delivered twice | One file | unit, mail_in |
 | E06 | colleague | A mail without a file | No file, no error | unit, mail_in |
 | E07 | robot | Bounces and automatic answers in a loop | | ✗ Odoo's mail gateway stops these, not tested here |
@@ -154,8 +163,8 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 |---|---|---|---|---|
 | I01 | admin | Installs, with and without Sales and Project | Folders and buttons of what is there | unit, setup |
 | I02 | admin | Uninstalls and installs again | Closed in between, back after | unit, uninstall; `tools/ci_test.sh` |
-| I03 | admin | Uninstalls with links that ended | They stay closed | unit, uninstall |
-| I06 | admin | Uninstalls with two companies, thousands of files, and an archived file named as a newer one | Finishes, every file is kept | unit, uninstall; by hand on the database of the scripts |
+| I03 | admin | Uninstalls with links, also of archived files | Every link ends | unit, uninstall |
+| I06 | admin | Uninstalls with two companies and an archived file named as a newer one, also with 255 bytes | Every file is kept, the archived one gets a number | unit, uninstall; by hand on the database of the scripts, with thousands of files |
 | I04 | admin | Updates from the released version with files, links and customers in it | All still there, links still open | see below |
 | I05 | user | Works in Dutch | Standard words in Dutch, ours in English | ✗ no translations in the module yet |
 

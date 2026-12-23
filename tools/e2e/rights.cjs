@@ -59,6 +59,11 @@ const {world} = require("./people.cjs");
         const text = JSON.stringify(value) || "";
         return words.some((one) => text.includes(one) || text.includes(b64(one).slice(0, 12)));
     };
+    const relations = {};
+    for (const model of ["dms.tag", "dms.category", "dms.storage", "dms.access.group", "dms.file", "dms.directory"]) {
+        const all = await admin.call(model, "fields_get", [[], ["relation", "searchable"]]);
+        relations[model] = Object.keys(all).filter((name) => all[name].searchable && ["dms.file", "dms.directory"].includes(all[name].relation));
+    }
     for (const who of ["user", "plain", "portal", "elsewhere"]) {
         const me = s[who];
         words = who === "elsewhere" ? [word] : [word, theirs];
@@ -158,24 +163,15 @@ const {world} = require("./people.cjs");
                 return r.bytes.equals(Buffer.from(png, "base64")) ? word : "";
             },
         };
-        const probe = (model, path, value) => async () => {
-            const domain = [["id", "!=", 0], [`${path}`, "=like", `${value.slice(0, 5)}%`]];
-            return (await me.call(model, "search_count", [domain])) ? word : "";
-        };
-        for (const [model, path] of [
-            ["dms.tag", "directory_ids"],
-            ["dms.category", "directory_ids"],
-            ["dms.storage", "storage_directory_ids"],
-            ["dms.storage", "root_directory_ids"],
-            ["dms.file", "directory_id"],
-            ["dms.file", "directory_id.child_directory_ids"],
-            ["dms.directory", "child_directory_ids"],
-            ["dms.directory", "parent_id.child_directory_ids"],
-        ]) {
-            folder_tries[`guess the token through ${model}.${path}`] = probe(model, `${path}.access_token`, token);
+        for (const [model, names] of Object.entries(relations)) {
+            folder_tries[`search by every relation of ${model}`] = async () => {
+                for (const name of names) {
+                    const found = await me.call(model, "search_count", [[["id", "!=", 0], [`${name}.name`, "ilike", word]]]).catch(() => 0);
+                    if (found) return `${word} by ${name}`;
+                }
+                return "";
+            };
         }
-        folder_tries["guess names through dms.storage"] = async () =>
-            (await me.call("dms.storage", "search_count", [[["storage_file_ids.name", "ilike", word]]])) ? word : "";
         for (const [how, attempt] of Object.entries(folder_tries)) {
             await check(`F-${who}`, `${who} does not reach a closed folder: ${how}`, async () => {
                 let value = "";
