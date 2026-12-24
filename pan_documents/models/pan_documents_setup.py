@@ -30,6 +30,8 @@ from odoo.addons.dms.tools.file import unique_name
 from odoo.fields import Domain
 from odoo.tools import SQL
 
+from .languages import office
+
 _logger = logging.getLogger(__name__)
 
 # model -> the root folder its records go into, and which records get one
@@ -39,21 +41,18 @@ _logger = logging.getLogger(__name__)
 RECORD_FOLDERS = {
     "res.partner": {
         "role": "customers",
-        "name": "Customers",
         "domain": [("is_company", "=", True)],
         "names": {"name"},
         "form": "base.view_partner_form",
     },
     "project.project": {
         "role": "projects",
-        "name": "Projects",
         "domain": [],
         "names": {"name"},
         "form": "project.edit_project",
     },
     "sale.order": {
         "role": "sales",
-        "name": "Sales",
         # A quotation is cheap and often thrown away (a website cart is
         # one); the folder comes with the confirmation.
         "domain": [("state", "=", "sale")],
@@ -63,7 +62,6 @@ RECORD_FOLDERS = {
     },
     "fsm.order": {
         "role": "work_orders",
-        "name": "Work Orders",
         # None up front: most orders have a file only when they are done, the
         # signed report.
         "domain": [(0, "=", 1)],
@@ -154,10 +152,54 @@ class PanDocumentsSetup(models.AbstractModel):
         self._pan_onboarding_done()
 
     @api.model
-    def _pan_storage(self, role, name, values):
+    def _pan_names(self):
+        """What the setup makes, in the language of the office: a folder has one name
+        for everybody. What is there keeps its name, and next to folders that were
+        made in English a new one is English too."""
+        own = self._pan_names_in(office(self.env))
+        english = self._pan_names_in(self.with_context(lang="en_US").env)
+        there = self.env["dms.directory"].sudo().search([("pan_role", "!=", False)])
+        kept = any(own[f.pan_role] != english[f.pan_role] == f.name for f in there)
+        return english if kept else own
+
+    @api.model
+    def _pan_names_in(self, env):
+        _ = env._
+        return {
+            "company": _("Company"),
+            "inbox": _("Inbox"),
+            "purchases": _("Purchases"),
+            "records": _("Customers and projects"),
+            "customers": _("Customers"),
+            "projects": _("Projects"),
+            "sales": _("Sales"),
+            "work_orders": _("Work Orders"),
+        }
+
+    @api.model
+    def _pan_name_access_groups(self):
+        """An access group has a name per language. Ours get theirs in every language
+        here, except one that somebody named."""
+        Group = self.env["dms.access.group"].sudo()
+        ours = Group.search([("pan_role", "!=", False)])
+        for lang, _name in self.env["res.lang"].get_installed():
+            _ = self.with_context(lang=lang).env._
+            names = {
+                "user": ("Documents user", _("Documents user")),
+                "manager": ("Documents manager", _("Documents manager")),
+            }
+            for group in ours.with_context(lang=lang):
+                english = group.with_context(lang="en_US").name
+                shipped, name = names[group.pan_role]
+                if english == shipped == group.name != name:
+                    group.name = name
+
+    @api.model
+    def _pan_storage(self, role, values):
         Storage = self.env["dms.storage"].sudo()
         storage = Storage.search([("pan_role", "=", role)], limit=1)
         if self._pan_once(f"storage:{role}") and not storage:
+            name = self._pan_names()[role]
             storage = Storage.create(dict(values, name=name, pan_role=role))
         return storage
 
@@ -193,32 +235,33 @@ class PanDocumentsSetup(models.AbstractModel):
                     }
                 )
             groups |= group
+        self._pan_name_access_groups()
         return groups
 
     @api.model
     def _pan_ensure_company(self, groups):
         Directory = self.env["dms.directory"].sudo()
         storage = self._pan_storage(
-            "company", "Company", {"save_type": "file", "company_id": False}
+            "company", {"save_type": "file", "company_id": False}
         )
         root = Directory.search([("pan_role", "=", "company")], limit=1)
         if self._pan_once("folder:company") and storage and not root:
             root = Directory.create(
                 {
-                    "name": "Company",
+                    "name": self._pan_names()["company"],
                     "is_root_directory": True,
                     "storage_id": storage.id,
                     "pan_role": "company",
                     "group_ids": [(6, 0, groups.ids)],
                 }
             )
-        for role, name in COMPANY_FOLDERS:
+        for role, _english in COMPANY_FOLDERS:
             there = Directory.search([("pan_role", "=", role)], limit=1)
             if self._pan_once(f"folder:{role}") and root and not there:
                 names = root.child_directory_ids.mapped("name")
                 Directory.create(
                     {
-                        "name": unique_name(name, names),
+                        "name": unique_name(self._pan_names()[role], names),
                         "parent_id": root.id,
                         "pan_role": role,
                     }
@@ -265,7 +308,6 @@ class PanDocumentsSetup(models.AbstractModel):
         available = self._pan_available()
         storage = self._pan_storage(
             "records",
-            RECORDS_STORAGE_NAME,
             {
                 "save_type": "attachment",
                 "company_id": False,
@@ -289,7 +331,7 @@ class PanDocumentsSetup(models.AbstractModel):
             names = storage.root_directory_ids.mapped("name")
             Directory.create(
                 {
-                    "name": unique_name(spec["name"], names),
+                    "name": unique_name(self._pan_names()[spec["role"]], names),
                     "is_root_directory": True,
                     "storage_id": storage.id,
                     "model_id": IrModel._get_id(model),
@@ -307,6 +349,7 @@ class PanDocumentsSetup(models.AbstractModel):
         uninstall removes it.
         """
         View = self.env["ir.ui.view"].sudo()
+        made = View.browse()
         for model in self._pan_available():
             form = self.env.ref(RECORD_FOLDERS[model]["form"], raise_if_not_found=False)
             xml_id = f"pan_documents.button_{model.replace('.', '_')}"
@@ -326,6 +369,10 @@ class PanDocumentsSetup(models.AbstractModel):
             self.env["ir.model.data"]._update_xmlids(
                 [{"xml_id": xml_id, "record": view, "noupdate": True}]
             )
+            made |= view
+        if made:
+            # Our texts were loaded before these were there.
+            self.env.ref("base.module_pan_documents").sudo()._update_translations()
 
     @api.model
     def _pan_onboarding_done(self):

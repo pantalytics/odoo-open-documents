@@ -19,6 +19,8 @@ from odoo.fields import Domain
 from odoo.tools import consteq, human_size
 from odoo.tools.constants import PREFETCH_MAX
 
+from .languages import office
+
 _logger = logging.getLogger(__name__)
 
 CONTENT_FIELDS = {"content"}
@@ -567,13 +569,13 @@ class DmsFile(models.Model):
 
     @api.model
     def _pan_not_taken(self, name, size, mimetype=None, content=None):
-        """Why dms refuses a file like this one, or None."""
+        """Why dms refuses a file like this one, or None. For a note: see below."""
         limit = self._get_binary_max_size()
         if limit > 0 and size > limit * 1024 * 1024:
-            return self.env._("larger than %s MB", limit)
+            return office(self.env)._("larger than %s MB", limit)
         extension = guess_extension(name, mimetype, content)
         if extension and extension in self._get_forbidden_extensions():
-            return self.env._("this type of file is not allowed")
+            return office(self.env)._("this type of file is not allowed")
         return None
 
     @api.model
@@ -581,9 +583,10 @@ class DmsFile(models.Model):
         """Say on the record which files, [(name, why)], are not in Documents."""
         if left and hasattr(record, "_message_log"):
             record = record.sudo()
+            words = office(self.env)
             for name, why in left:
                 record._message_log(
-                    body=self.env._(
+                    body=words._(
                         "Not in Documents: %(name)s (%(why)s).", name=name, why=why
                     )
                 )

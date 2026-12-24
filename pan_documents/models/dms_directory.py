@@ -308,7 +308,7 @@ class DmsDirectory(models.Model):
         return self.env._(
             "The files of a customer, project or order are not shared by link: "
             "the attachments of internal notes are among them. Put what may be "
-            "shared in a folder under Company and share that."
+            "shared in another folder and share that."
         )
 
     def get_portal_url(self, *args, **kwargs):

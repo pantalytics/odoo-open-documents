@@ -43,5 +43,9 @@ that line, so a skip cannot pass quietly.
   `dms.file`. No Microsoft Graph code in this repository yet.
 - Bump `version` in `pan_documents/__manifest__.py` on every change to the
   module.
+- Every text has Dutch: ours in `i18n/nl.po`, what the screens of dms say in
+  `i18n_extra/nl.po`, what dms says from Python in `models/dms_words.py`. Export the
+  `.pot` from a fresh database with Sales, Project and Field Service, never one a
+  test or a person used. A text for everybody (a folder, a note) goes through `models/languages.py`.
 - English for code, commits and docs. No em-dashes in user-facing text.
   Public repository: no customer names.
