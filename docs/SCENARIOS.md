@@ -175,6 +175,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | I06 | admin | Uninstalls with two companies and an archived file named as a newer one, also with 255 bytes | Every file is kept, the archived one gets a number | unit, uninstall; by hand on the database of the scripts, with thousands of files |
 | I04 | admin | Updates from the released version with files, links and customers in it | All still there, links still open | see below |
 | I05 | user | Works in Dutch | Standard words in Dutch, ours in English | ✗ no translations in the module yet |
+| I07 | admin | Installs or upgrades, looks at the home screen | Documents has our icon of now, also where an older one of ours was; one they chose or uploaded stays | unit, menu_icon |
 
 I04 is run by hand: install the released version, fill it with
 `tools/e2e/run.sh chatter`, update, and run every script again.

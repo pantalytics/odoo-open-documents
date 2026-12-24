@@ -3,7 +3,7 @@
 {
     "name": "Documents Pro",
     "summary": "Folders and files for the whole company, and a folder per customer, project and order",
-    "version": "19.0.1.8.1",
+    "version": "19.0.1.8.2",
     "category": "Productivity/Documents",
     "author": "Pantalytics",
     "website": "https://github.com/pantalytics/odoo-open-documents",

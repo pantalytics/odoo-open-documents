@@ -8,6 +8,7 @@ from . import test_follows
 from . import test_forms
 from . import test_links
 from . import test_mail_in
+from . import test_menu_icon
 from . import test_names
 from . import test_record_folders
 from . import test_setup
