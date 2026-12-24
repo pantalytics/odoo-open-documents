@@ -14,7 +14,9 @@ import logging
 from odoo.addons.dms.tools.file import unique_name
 from odoo.fields import Command
 
+from . import own_texts
 from .models.dms_file import numbered_name
+from .models.languages import office
 from .models.pan_documents_setup import (
     COMPANY_FOLDERS,
     RECORD_FOLDERS,
@@ -88,6 +90,10 @@ def give_company(cr):
             "company).",
             left,
         )
+
+
+def pre_init_hook(env):
+    own_texts.keep(env)  # dms can be there already
 
 
 def post_init_hook(env):
@@ -239,6 +245,7 @@ def _close_only_for(env):
     """Files that are only for some people go to a folder of their own that
     opens for managers of Documents. {that folder: the access groups}"""
     setup = env["pan.documents.setup"]
+    words = office(env)
     managers = env["dms.access.group"].search([("pan_role", "=", "manager")])
     files = (
         env["dms.file"]
@@ -250,7 +257,8 @@ def _close_only_for(env):
         lambda f: (f.directory_id, f.pan_access_group_ids)
     ).items():
         name = setup._pan_clean_name(
-            f"Only for {', '.join(groups.mapped('name'))}", "Only for"
+            words._("Only for %s", ", ".join(groups.with_env(words).mapped("name"))),
+            words._("Only for"),
         )
         own = env["dms.directory"].create(
             {

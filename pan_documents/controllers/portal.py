@@ -25,7 +25,13 @@ class PanDocumentsPortal(CustomerPortal):
 
     def _searchbar_data(self, filterby, sortby):
         """dms sorts by name only; an address with anything else is no error."""
-        return super()._searchbar_data(filterby, "name")
+        filterby, inputs, sortings, order, sortby = super()._searchbar_data(
+            filterby, "name"
+        )
+        # In the language of the reader: dms has only its own.
+        inputs["name"]["label"] = request.env._("Name")
+        sortings["name"]["label"] = request.env._("Name")
+        return filterby, inputs, sortings, order, sortby
 
     @http.route()
     def portal_my_dms_file_download(self, dms_file_id, access_token=None, **kw):

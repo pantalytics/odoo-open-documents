@@ -124,6 +124,12 @@ Added here:
 - **A copy is a copy.** A copied file has its own content, and so has a file
   that is moved out of a customer's folder: it stays when the customer, or
   the attachment in the chatter, is deleted.
+- **Dutch.** All words of this app, and those of `dms` on its screens, which has
+  no Dutch of its own. The page of a shared link is in the language of the
+  visitor. The folders made on install and the notes in the chatter are one text
+  for everybody: in the language most colleagues use. Folders that are there keep
+  their name and a later one goes with them in English; a group you renamed
+  yourself keeps its name too.
 - **Merged contacts keep their files.** The folder of the contact that goes
   is emptied into the folder of the one that stays.
 - **Logos are not documents.** The value of an image field (a contact's

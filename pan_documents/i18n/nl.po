@@ -1,0 +1,757 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_documents
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_access_group.py:0
+msgid "%(count)s files are only for %(groups)s, or a group below it. Choose who those files are for first (Only for on the file)."
+msgstr "%(count)s bestanden zijn alleen voor %(groups)s, of een groep eronder. Kies eerst voor wie die bestanden zijn (Alleen voor, bij het bestand)."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_storage.py:0
+msgid "%(model)s is not a cloud provider."
+msgstr "%(model)s is geen cloudprovider."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "%s (copy)"
+msgstr "%s (kopie)"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "%s Files"
+msgstr "%s bestanden"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "%s Subdirectories"
+msgstr "%s submappen"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_directory.py:0
+msgid "%s holds files or folders you cannot open, so you cannot delete it."
+msgstr "In %s staan bestanden of mappen die je niet kunt openen. Daarom kun je deze map niet verwijderen."
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_directory__alias_defaults
+msgid "A Python dictionary that will be evaluated to provide default values when creating new records for this alias."
+msgstr "Een Python-dictionary met de standaardwaarden voor nieuwe records van deze alias."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "A directory can't be a root and have a parent directory."
+msgstr "Een hoofdmap kan niet in een andere map staan."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "A directory has to have a parent directory."
+msgstr "Een map moet in een andere map staan."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "A directory has to have model in attachment storage."
+msgstr "Een map in een opslag voor bijlagen moet bij een model horen."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_directory.py:0
+msgid "A directory with the same name already exists."
+msgstr "Er is al een map met deze naam."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "A file must have model and resource ID in attachment storage."
+msgstr "Een bestand in een opslag voor bijlagen moet bij een record horen."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_file.py:0
+msgid "A file with the same name already exists in this directory."
+msgstr "Er staat al een bestand met deze naam in deze map."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/pan_documents_fields.py:0
+msgid "A link is made with Share, not typed."
+msgstr "Een link maak je met Delen, je typt hem niet."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_file.py:0
+msgid "A link starts with http:// or https://."
+msgstr "Een link begint met http:// of https://."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_security_mixin.py:0
+msgid "A new folder or file cannot change other records (%s)."
+msgstr "Een nieuwe map of een nieuw bestand kan geen andere records wijzigen (%s)."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "A root directory has to have a storage."
+msgstr "Een hoofdmap moet een opslag hebben."
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_file__pan_url
+msgid "A web address kept between the files, instead of a file."
+msgstr "Een webadres tussen de bestanden, in plaats van een bestand."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_access_group.py:0
+msgid "Access groups are for managers of Documents. Ask one of them."
+msgstr "Toegangsgroepen zijn voor beheerders van Documenten. Vraag het een van hen."
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__alias_id
+msgid "Alias"
+msgstr "Alias"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__alias_contact
+msgid "Alias Contact Security"
+msgstr "Wie mag mailen"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__alias_full_name
+msgid "Alias Email"
+msgstr "E-mailalias"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__alias_name
+msgid "Alias Name"
+msgstr "Aliasnaam"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__alias_status
+msgid "Alias Status"
+msgstr "Status alias"
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_directory__alias_status
+msgid "Alias status assessed on the last message received."
+msgstr "Status alias beoordeeld op het laatste ontvangen bericht."
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__alias_model_id
+msgid "Aliased Model"
+msgstr "Model van de alias"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_file.py:0 model:ir.model,name:pan_documents.model_ir_attachment
+msgid "Attachment"
+msgstr "Bijlage"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_base
+msgid "Base"
+msgstr "Basis"
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/js/files_in_folder.esm.js:0
+msgid "Choose a folder first."
+msgstr "Kies eerst een map."
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_storage__pan_provider_model
+msgid "Cloud provider"
+msgstr "Cloudprovider"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_remote_ref
+msgid "Cloud reference"
+msgstr "Cloudreferentie"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_sync_error
+msgid "Cloud sync error"
+msgstr "Fout bij synchroniseren met cloud"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/pan_documents_setup.py:0 model:ir.model.fields.selection,name:pan_documents.selection__dms_directory__pan_role__company model:ir.model.fields.selection,name:pan_documents.selection__dms_storage__pan_role__company
+msgid "Company"
+msgstr "Bedrijf"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_access_group__complete_directory_ids
+msgid "Complete directories"
+msgstr "Alle mappen"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_partner_id model_terms:ir.ui.view,arch_db:pan_documents.search_dms_file
+msgid "Contact"
+msgstr "Contact"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__content
+msgid "Content"
+msgstr "Inhoud"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__alias_bounced_content
+msgid "Custom Bounced Message"
+msgstr "Eigen tekst bij weigering"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/pan_documents_setup.py:0 model:ir.model.fields.selection,name:pan_documents.selection__dms_directory__pan_role__customers
+msgid "Customers"
+msgstr "Klanten"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/pan_documents_setup.py:0 model:ir.model.fields.selection,name:pan_documents.selection__dms_storage__pan_role__records
+msgid "Customers and projects"
+msgstr "Klanten en projecten"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_dms_security_mixin
+msgid "DMS Security Mixin"
+msgstr "Toegang tot documenten"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__alias_defaults
+msgid "Default Values"
+msgstr "Standaardwaarden"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_access_group__directory_ids
+msgid "Directories"
+msgstr "Mappen"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_dms_directory
+msgid "Directory"
+msgstr "Map"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_base_partner_merge_automatic_wizard__display_name model:ir.model.fields,field_description:pan_documents.field_dms_access_group__display_name model:ir.model.fields,field_description:pan_documents.field_dms_category__display_name model:ir.model.fields,field_description:pan_documents.field_dms_directory__display_name model:ir.model.fields,field_description:pan_documents.field_dms_file__display_name model:ir.model.fields,field_description:pan_documents.field_dms_security_mixin__display_name model:ir.model.fields,field_description:pan_documents.field_dms_storage__display_name model:ir.model.fields,field_description:pan_documents.field_dms_tag__display_name model:ir.model.fields,field_description:pan_documents.field_ir_attachment__display_name model:ir.model.fields,field_description:pan_documents.field_ir_http__display_name model:ir.model.fields,field_description:pan_documents.field_ir_ui_menu__display_name model:ir.model.fields,field_description:pan_documents.field_pan_documents_fields__display_name model:ir.model.fields,field_description:pan_documents.field_pan_documents_setup__display_name model:ir.model.fields,field_description:pan_documents.field_pan_documents_storage_provider__display_name model:ir.model.fields,field_description:pan_documents.field_pan_documents_storage_provider_fake__display_name
+msgid "Display Name"
+msgstr "Weergavenaam"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_dms_category
+msgid "Document Category"
+msgstr "Documentcategorie"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_dms_tag
+msgid "Document Tag"
+msgstr "Documentlabel"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/base.py:0 model_terms:ir.ui.view,arch_db:pan_documents.button_project_project model_terms:ir.ui.view,arch_db:pan_documents.button_res_partner model_terms:ir.ui.view,arch_db:pan_documents.button_sale_order
+msgid "Documents"
+msgstr "Documenten"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_access_group__pan_role model:ir.model.fields,field_description:pan_documents.field_dms_directory__pan_role model:ir.model.fields,field_description:pan_documents.field_dms_storage__pan_role
+msgid "Documents Pro role"
+msgstr "Rol in Documents Pro"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_pan_documents_setup
+msgid "Documents Pro setup"
+msgstr "Inrichting van Documents Pro"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_pan_documents_fields
+msgid "Documents Pro: who fills in what"
+msgstr "Documents Pro: wie vult wat in"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_pan_documents_storage_provider
+msgid "Documents cloud provider"
+msgstr "Cloudprovider van Documenten"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_pan_documents_storage_provider_fake
+msgid "Documents cloud provider (test double)"
+msgstr "Cloudprovider van Documenten (voor tests)"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/base.py:0
+msgid "Documents has no folder for this record."
+msgstr "Documenten heeft geen map voor dit record."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/base.py:0
+msgid "Documents is for internal users."
+msgstr "Documenten is voor interne gebruikers."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/pan_documents_setup.py:0 model:ir.model.fields.selection,name:pan_documents.selection__dms_access_group__pan_role__manager
+msgid "Documents manager"
+msgstr "Documentenbeheerder"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/pan_documents_setup.py:0 model:ir.model.fields.selection,name:pan_documents.selection__dms_access_group__pan_role__user
+msgid "Documents user"
+msgstr "Documentengebruiker"
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_file__pan_access_group_ids
+msgid "Empty: everyone who can open the folder can open this file. Filled: only the people of these access groups who can also open the folder, and they need the right to change or delete in both."
+msgstr "Leeg: iedereen die de map kan openen, kan dit bestand openen. Ingevuld: alleen de mensen van deze toegangsgroepen die ook de map kunnen openen. Om te wijzigen of te verwijderen hebben ze dat recht in allebei nodig."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "Error! You cannot create recursive categories."
+msgstr "Een categorie kan niet onder zichzelf staan."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "Error! You cannot create recursive directories."
+msgstr "Een map kan niet in zichzelf staan."
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_form model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form
+msgid "Every company"
+msgstr "Elk bedrijf"
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form
+msgid "Everyone who can open the folder"
+msgstr "Iedereen die de map kan openen"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_dms_file
+msgid "File"
+msgstr "Bestand"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__pan_company_id model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_company_id model:ir.model.fields,field_description:pan_documents.field_dms_security_mixin__pan_company_id
+msgid "For company"
+msgstr "Voor bedrijf"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_access_group__users
+msgid "Group Users"
+msgstr "Gebruikers van de groep"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_ir_http
+msgid "HTTP Routing"
+msgstr "HTTP routing"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_base_partner_merge_automatic_wizard__id model:ir.model.fields,field_description:pan_documents.field_dms_access_group__id model:ir.model.fields,field_description:pan_documents.field_dms_category__id model:ir.model.fields,field_description:pan_documents.field_dms_directory__id model:ir.model.fields,field_description:pan_documents.field_dms_file__id model:ir.model.fields,field_description:pan_documents.field_dms_security_mixin__id model:ir.model.fields,field_description:pan_documents.field_dms_storage__id model:ir.model.fields,field_description:pan_documents.field_dms_tag__id model:ir.model.fields,field_description:pan_documents.field_ir_attachment__id model:ir.model.fields,field_description:pan_documents.field_ir_http__id model:ir.model.fields,field_description:pan_documents.field_ir_ui_menu__id model:ir.model.fields,field_description:pan_documents.field_pan_documents_fields__id model:ir.model.fields,field_description:pan_documents.field_pan_documents_setup__id model:ir.model.fields,field_description:pan_documents.field_pan_documents_storage_provider__id model:ir.model.fields,field_description:pan_documents.field_pan_documents_storage_provider_fake__id
+msgid "ID"
+msgstr "ID"
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_directory__alias_parent_thread_id
+msgid "ID of the parent record holding the alias (example: project holding the task creation alias)"
+msgstr "ID van het bovenliggende record dat de alias bezit (bijvoorbeeld: het project bezit de alias van de aangemaakte taken)"
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_directory__alias_bounced_content
+msgid "If set, this content will automatically be sent out to unauthorized users instead of the default message."
+msgstr "Wie niet mag mailen, krijgt deze tekst in plaats van de standaardtekst."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/pan_documents_setup.py:0 model:ir.model.fields.selection,name:pan_documents.selection__dms_directory__pan_role__inbox
+msgid "Inbox"
+msgstr "Inbox"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "It is not possible to change the storage."
+msgstr "Je kunt de opslag niet wijzigen."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "It is not possible to change to a parent with other storage."
+msgstr "Je kunt een map niet verplaatsen naar een andere opslag."
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_url
+msgid "Link"
+msgstr "Link"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_security_mixin.py:0
+msgid "Link ended: access changed."
+msgstr "Link beëindigd: de toegang is gewijzigd."
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__pan_link_until model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_link_until model:ir.model.fields,field_description:pan_documents.field_dms_security_mixin__pan_link_until
+msgid "Link ends on"
+msgstr "Link eindigt op"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_record_ref
+msgid "Linked to"
+msgstr "Gekoppeld aan"
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.search_dms_file
+msgid "Links"
+msgstr "Links"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__alias_incoming_local
+msgid "Local-part based incoming detection"
+msgstr "Inkomende e-mail herkennen aan het deel voor de @"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_ir_ui_menu
+msgid "Menu"
+msgstr "Menu"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_base_partner_merge_automatic_wizard
+msgid "Merge Partner Wizard"
+msgstr "Wizard contacten samenvoegen"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_directory.py:0
+msgid "Moving %(folder)s there gives people rights they do not have in it now. Ask a manager of Documents to move it."
+msgstr "Als je %(folder)s daarheen verplaatst, krijgen mensen rechten die ze nu niet hebben. Vraag een beheerder van Documenten om de map te verplaatsen."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/controllers/portal.py:0
+msgid "Name"
+msgstr "Naam"
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_form model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form
+msgid "No end date"
+msgstr "Geen einddatum"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_file.py:0
+msgid "Not in Documents: %(name)s (%(why)s)."
+msgstr "Niet in Documenten: %(name)s (%(why)s)."
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/js/files_in_folder.esm.js:0
+msgid "Not uploaded. Check your connection and try again."
+msgstr "Niet geüpload. Controleer je verbinding en probeer het opnieuw."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/pan_documents_fields.py:0
+msgid "Only a manager of Documents can fill in: %s."
+msgstr "Alleen een beheerder van Documenten kan dit invullen: %s."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_security_mixin.py:0
+msgid "Only a manager of Documents can say which company a folder or file is for."
+msgstr "Alleen een beheerder van Documenten kan kiezen voor welk bedrijf een map of bestand is."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_directory.py:0
+msgid "Only a manager of Documents can say who opens a folder. Leave its groups as they are: it opens for the people of the folder it is in."
+msgstr "Alleen een beheerder van Documenten kan kiezen wie een map opent. Laat de groepen zoals ze zijn: wie de map erboven kan openen, kan ook deze openen."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "Only files in the same root directory can be moved."
+msgstr "Je kunt alleen bestanden uit dezelfde hoofdmap samen verplaatsen."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/hooks.py:0 model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_access_group_ids
+msgid "Only for"
+msgstr "Alleen voor"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/hooks.py:0
+msgid "Only for %s"
+msgstr "Alleen voor %s"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "Only managers can execute this action."
+msgstr "Alleen een beheerder kan dit doen."
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_directory__pan_company_id model:ir.model.fields,help:pan_documents.field_dms_file__pan_company_id model:ir.model.fields,help:pan_documents.field_dms_security_mixin__pan_company_id
+msgid "Only people of this company can open it. Empty: people of every company."
+msgstr "Alleen mensen van dit bedrijf kunnen dit openen. Leeg: mensen van elk bedrijf."
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_kanban
+msgid "Open the link"
+msgstr "Open de link"
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_directory__alias_force_thread_id
+msgid "Optional ID of a thread (record) to which all incoming messages will be attached, even if they did not reply to it. If set, this will disable the creation of new records completely."
+msgstr "Optionele ID van een thread (record) waaraan alle inkomende berichten worden gekoppeld, zelfs als ze hierop niet geantwoord hebben. Indien ingesteld, zal dit het aanmaken van nieuwe records uitzetten."
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__pan_owner_id model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_owner_id model_terms:ir.ui.view,arch_db:pan_documents.search_dms_file
+msgid "Owner"
+msgstr "Eigenaar"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__alias_parent_model_id
+msgid "Parent Model"
+msgstr "Bovenliggend model"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__alias_parent_thread_id
+msgid "Parent Record Thread ID"
+msgstr "Thread-ID van bovenliggend record"
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_directory__alias_parent_model_id
+msgid "Parent model holding the alias. The model holding the alias reference is not necessarily the model given by alias_model_id (example: project (parent_model) and task (model))"
+msgstr ""
+"Bovenliggend model dat de alias bevat. Het model dat de aliasverwijzing bevat,\n"
+"is niet noodzakelijk het model dat door alias_model_id wordt gegeven (bijvoorbeeld: project (parent_model) en taak (model))"
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_directory__alias_contact
+msgid ""
+"Policy to post a message on the document using the mailgateway.\n"
+"- everyone: everyone can post\n"
+"- partners: only authenticated partners\n"
+"- followers: only followers of the related document or members of following channels\n"
+msgstr ""
+"Wie een bericht mag sturen via e-mail.\n"
+"- iedereen: iedereen\n"
+"- partners: alleen bekende contacten\n"
+"- volgers: alleen volgers van het document of leden van gevolgde kanalen\n"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/pan_documents_setup.py:0 model:ir.model.fields.selection,name:pan_documents.selection__dms_directory__pan_role__projects
+msgid "Projects"
+msgstr "Projecten"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/pan_documents_setup.py:0 model:ir.model.fields.selection,name:pan_documents.selection__dms_directory__pan_role__purchases
+msgid "Purchases"
+msgstr "Inkoop"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_dms_access_group
+msgid "Record Access Groups"
+msgstr "Toegangsgroepen van record"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__alias_force_thread_id
+msgid "Record Thread ID"
+msgstr "Thread-ID van record"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/pan_documents_setup.py:0 model:ir.model.fields.selection,name:pan_documents.selection__dms_directory__pan_role__sales
+msgid "Sales"
+msgstr "Verkoop"
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_directory__pan_role
+msgid "Set on the folders Documents Pro made, so it finds them again after a rename."
+msgstr "Staat op de mappen die Documents Pro heeft gemaakt, zodat het ze na een nieuwe naam terugvindt."
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_access_group__pan_role
+msgid "Set on the two groups Documents Pro made, so it finds them again."
+msgstr "Staat op de twee groepen die Documents Pro heeft gemaakt, zodat het ze terugvindt."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "Something horrible happened"
+msgstr "Niet geüpload. Er ging iets mis."
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_form model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form
+msgid "Stop Sharing"
+msgstr "Stoppen met delen"
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_dms_storage
+msgid "Storage"
+msgstr "Opslag"
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_storage__pan_provider_model
+msgid "Technical name of the model that mirrors this storage's files to a cloud drive (a pan.documents.storage.provider). Empty: the files stay in Odoo only."
+msgstr "Technische naam van het model dat de bestanden van deze opslag naar een clouddrive kopieert (een pan.documents.storage.provider). Leeg: de bestanden staan alleen in Odoo."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_directory.py:0
+msgid "The directory name is invalid."
+msgstr "Deze naam kan niet voor een map."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "The file has a forbidden file extension."
+msgstr "Dit type bestand is niet toegestaan."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_file.py:0
+msgid "The file name is invalid."
+msgstr "Deze naam kan niet voor een bestand."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_directory.py:0
+msgid "The files of a customer, project or order are not shared by link: the attachments of internal notes are among them. Put what may be shared in another folder and share that."
+msgstr "De bestanden van een klant, project of order deel je niet met een link: de bijlagen van interne notities staan erbij. Zet wat je wilt delen in een andere map en deel die."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/base.py:0
+msgid "The folder these records had in Documents was deleted."
+msgstr "De map van deze records in Documenten is verwijderd."
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_file__pan_remote_ref
+msgid "The id of this file at the storage's cloud provider."
+msgstr "Het ID van dit bestand bij de cloudprovider van de opslag."
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_directory__pan_link_until model:ir.model.fields,help:pan_documents.field_dms_file__pan_link_until model:ir.model.fields,help:pan_documents.field_dms_security_mixin__pan_link_until
+msgid "The last day the link opens this. Empty: until you stop sharing."
+msgstr "De laatste dag dat de link werkt. Leeg: tot je stopt met delen."
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_form model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form
+msgid "The link stops working for everyone who has it."
+msgstr "De link werkt dan voor niemand meer."
+
+#. module: pan_documents
+#. odoo-javascript
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0 code:addons/pan_documents/static/src/js/files_in_folder.esm.js:0
+msgid "The maximum upload size is %s MB."
+msgstr "Een bestand mag maximaal %s MB zijn."
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_directory__alias_model_id
+msgid "The model (Odoo Document Kind) to which this alias corresponds. Any incoming email that does not reply to an existing record will cause the creation of a new record of this model (e.g. a Project Task)"
+msgstr "Het model (soort Odoo-Document) waar deze alias bijhoort. Iedere inkomende e-mail die niet bij een bestaande regel hoort zal leiden tot het aanmaken van een nieuwe regel in dit model (bv. een projecttaak)"
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_directory__alias_name
+msgid "The name of the email alias, e.g. 'jobs' if you want to catch emails for <jobs@example.odoo.com>"
+msgstr "De naam van de e-mailalias, bijv. 'vacatures' als je e-mails aan <vacatures@example.odoo.com> wilt ontvangen"
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_file__pan_record_ref
+msgid "The record this file is about. It does not change who can open the file."
+msgstr "Het record waar dit bestand over gaat. Wie het bestand kan openen verandert niet."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/pan_documents_fields.py:0
+msgid "These follow from the folder or the content: %s. Leave them out."
+msgstr "Deze volgen uit de map of de inhoud: %s. Laat ze weg."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "This directory needs to be associated to a record."
+msgstr "Deze map moet bij een record horen."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_security_mixin.py:0
+msgid "This link ended on %s. Change that date to share it again."
+msgstr "Deze link is geëindigd op %s. Wijzig die datum om weer te delen."
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/js/files_in_folder.esm.js:0
+msgid "Uploading..."
+msgstr "Uploaden..."
+
+#. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_dms_file__pan_sync_error
+msgid "Why the last change of this file did not reach the cloud drive."
+msgstr "Waarom de laatste wijziging van dit bestand niet in de clouddrive staat."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_words.py:0
+msgid "You are not allowed to upload a file here."
+msgstr "Je mag hier geen bestand uploaden."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_file.py:0
+msgid "You can lock a file only in your own name."
+msgstr "Je kunt een bestand alleen op je eigen naam vergrendelen."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_file.py:0
+msgid "You do not have the right to add files to this folder."
+msgstr "Je mag geen bestanden aan deze map toevoegen."
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form
+msgid "https://"
+msgstr "https://"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_file.py:0
+msgid "larger than %s MB"
+msgstr "groter dan %s MB"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_directory.py:0
+msgid "restricted to colleagues"
+msgstr "alleen voor collega's"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_file.py:0
+msgid "this type of file is not allowed"
+msgstr "dit type bestand is niet toegestaan"

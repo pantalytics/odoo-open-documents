@@ -6,6 +6,7 @@ from . import dms_security_mixin
 from . import dms_storage
 from . import dms_directory
 from . import dms_file
+from . import dms_words
 from . import ir_attachment
 from . import ir_http
 from . import ir_ui_menu

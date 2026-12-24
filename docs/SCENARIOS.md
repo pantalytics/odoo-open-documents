@@ -117,6 +117,8 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | S25 | manager without Access Rights | Makes, opens, edits and saves a storage of each type | Saved; *Linked Models* only shows for who manages access rights | browser, screens; unit, forms |
 | S26 | the same | Opens the other screens under Configuration, and a top folder of each storage | No error | browser, screens; unit, forms |
 | S22 | manager | Shares a file, reads the link, stops sharing on the form | The button goes, the link is closed | browser, screens |
+| L32 | visitor | Opens a link in Dutch and in English | The page is in their language | unit, dutch |
+| L33 | manager | Shares a folder with a Dutch and an English contact | Each gets the mail in their own language | unit, dutch |
 | L30 | manager | A password on a link | | ✗ not built |
 | L31 | visitor | Uploads through a link | | ✗ not built |
 
@@ -172,7 +174,10 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | I03 | admin | Uninstalls with links, also of archived files | Every link ends | unit, uninstall |
 | I06 | admin | Uninstalls with two companies and an archived file named as a newer one, also with 255 bytes | Every file is kept, the archived one gets a number | unit, uninstall; by hand on the database of the scripts, with thousands of files |
 | I04 | admin | Updates from the released version with files, links and customers in it | All still there, links still open | see below |
-| I05 | user | Works in Dutch | Standard words in Dutch, ours in English | ✗ no translations in the module yet |
+| I05 | user, plain | Works in Dutch: screens, errors, an upload that is refused | In Dutch, ours and those of dms | unit, dutch |
+| I07 | admin | Installs in a Dutch office | Folders, storages and notes in Dutch | unit, dutch |
+| I08 | admin | Updates from 1.8.0 with Dutch on, with files and a group of a name of its own | New Dutch; the folders and the group keep their name; the folder of an app installed later is English too | unit, dutch; by hand |
+| I09 | user | Works in another language than Dutch | English where dms has none | ✗ Dutch only |
 
 I04 is run by hand: install the released version, fill it with
 `tools/e2e/run.sh chatter`, update, and run every script again.

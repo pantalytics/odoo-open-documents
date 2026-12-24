@@ -17,6 +17,7 @@ from odoo.exceptions import AccessError
 from odoo.fields import Domain
 from odoo.tools import format_date
 
+from .languages import office
 from .pan_documents_fields import DEFAULTS_CHECKED, X2MANY
 
 # Made together with a new folder, such as the files of a folder that is copied.
@@ -87,7 +88,8 @@ class DmsSecurityMixin(models.AbstractModel):
                 audience, one._pan_audience()
             ):
                 one.write({"access_token": False, "pan_link_until": False})
-                one._message_log(body=self.env._("Link ended: access changed."))
+                text = office(self.env)._("Link ended: access changed.")
+                one._message_log(body=text)
 
     def _pan_warn_ended_link(self):
         for one in self.filtered(lambda one: not one._pan_link_runs()):
