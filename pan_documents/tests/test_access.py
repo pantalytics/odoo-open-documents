@@ -46,6 +46,16 @@ class TestAccess(DocumentsCase):
         mine = self.order(user_id=own.id)
         self.assertReads(own, self.file_on(mine))
 
+    def test_work_order_follows_the_order(self):
+        self.require("fsm.order", "Field Service")
+        inside = self.user("fsm_user", "base.group_user,fieldservice.group_fsm_user")
+        outside = self.user("no_fsm", "base.group_user,dms.group_dms_user")
+        portal = self.user("fsm_portal", "base.group_portal")
+        dms_file = self.file_on(self.work_order())
+        self.assertReads(inside, dms_file)
+        self.assertBlind(outside, dms_file)
+        self.assertBlind(portal, dms_file)
+
     def test_project_follows_the_project(self):
         self.require("project.project", "Project")
         member = self.user("pm_member", "base.group_user,project.group_project_user")

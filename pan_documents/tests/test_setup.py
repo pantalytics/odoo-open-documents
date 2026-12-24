@@ -41,6 +41,8 @@ class TestSetup(DocumentsCase):
             expected["project.project"] = "Projects"
         if "sale.order" in self.env:
             expected["sale.order"] = "Sales"
+        if "fsm.order" in self.env:
+            expected["fsm.order"] = "Work Orders"
         self.assertEqual(set(storage.model_ids.mapped("model")), set(expected))
         for model, name in expected.items():
             root = self.setup._pan_root(model)
@@ -74,6 +76,7 @@ class TestSetup(DocumentsCase):
             ("res.partner", "pan_documents.button_res_partner"),
             ("project.project", "pan_documents.button_project_project"),
             ("sale.order", "pan_documents.button_sale_order"),
+            ("fsm.order", "pan_documents.button_fsm_order"),
         ):
             if model not in self.env:
                 continue

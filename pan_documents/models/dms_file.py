@@ -19,6 +19,8 @@ from odoo.fields import Domain
 from odoo.tools import consteq, human_size
 from odoo.tools.constants import PREFETCH_MAX
 
+from .languages import office
+
 _logger = logging.getLogger(__name__)
 
 CONTENT_FIELDS = {"content"}
@@ -418,15 +420,18 @@ class DmsFile(models.Model):
 
     def _inverse_content(self):
         """The content is written; its size and checksum follow from it."""
-        self = self.sudo().with_context(bin_size=False)
+        self = self.with_context(bin_size=False, pan_by_user=not self.env.su).sudo()
         return super(DmsFile, self)._inverse_content()
 
     def _update_content_vals(self, vals, binary):
         """New content of a file that is a record's attachment is new content
-        of that attachment: the chatter shows the same file."""
+        of that attachment: the chatter shows the same file. Written by the
+        user, so the app of the record can refuse it: the report a customer
+        signed stays as it is."""
         vals = super()._update_content_vals(vals, binary)
         if self._pan_is_of_record():
-            self.sudo().attachment_id.with_context(dms_file=True).raw = binary
+            attachment = self.sudo().attachment_id.with_context(dms_file=True)
+            attachment.sudo(not self.env.context.get("pan_by_user")).raw = binary
             vals["content_file"] = False
         return vals
 
@@ -546,6 +551,10 @@ class DmsFile(models.Model):
             except UserError:
                 one.image_1920 = False
 
+    def _get_icon_placeholder_name(self):
+        """Without an extension dms makes the address of the folder of its icons."""
+        return super()._get_icon_placeholder_name() or "file_unknown.svg"
+
     # -- what dms does not take ------------------------------------------
 
     @api.model
@@ -564,13 +573,13 @@ class DmsFile(models.Model):
 
     @api.model
     def _pan_not_taken(self, name, size, mimetype=None, content=None):
-        """Why dms refuses a file like this one, or None."""
+        """Why dms refuses a file like this one, or None. For a note: see below."""
         limit = self._get_binary_max_size()
         if limit > 0 and size > limit * 1024 * 1024:
-            return self.env._("larger than %s MB", limit)
+            return office(self.env)._("larger than %s MB", limit)
         extension = guess_extension(name, mimetype, content)
         if extension and extension in self._get_forbidden_extensions():
-            return self.env._("this type of file is not allowed")
+            return office(self.env)._("this type of file is not allowed")
         return None
 
     @api.model
@@ -578,9 +587,10 @@ class DmsFile(models.Model):
         """Say on the record which files, [(name, why)], are not in Documents."""
         if left and hasattr(record, "_message_log"):
             record = record.sudo()
+            words = office(self.env)
             for name, why in left:
                 record._message_log(
-                    body=self.env._(
+                    body=words._(
                         "Not in Documents: %(name)s (%(why)s).", name=name, why=why
                     )
                 )

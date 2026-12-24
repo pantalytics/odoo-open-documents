@@ -2,12 +2,14 @@ from . import test_access
 from . import test_attachments
 from . import test_companies
 from . import test_content
+from . import test_dutch
 from . import test_fields
 from . import test_file_fields
 from . import test_follows
 from . import test_forms
 from . import test_links
 from . import test_mail_in
+from . import test_menu_icon
 from . import test_names
 from . import test_record_folders
 from . import test_setup

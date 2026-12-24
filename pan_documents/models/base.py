@@ -12,7 +12,7 @@ class Base(models.AbstractModel):
     @api.model_create_multi
     def create(self, vals_list):
         records = super().create(vals_list)
-        # Sales and Project are not dependencies, so their records are met
+        # Sales, Project and Field Service are not dependencies, so their records are met
         # here rather than on their own models. A record made by a portal or
         # public user (a website cart, a signup) gets no folder up front:
         # dms makes one with its first file, the Documents button too.

@@ -15,7 +15,7 @@ ruff check . && ruff format --check .
 BASE=http://127.0.0.1:8069 DB=documents tools/e2e/run.sh   # docs/SCENARIOS.md, against a throwaway Odoo
 ```
 
-`ci_test.sh` installs Sales and Project too, runs OCA dms's tests next to
+`ci_test.sh` installs Sales, Project and OCA Field Service too, runs OCA dms's tests next to
 ours, and uninstalls the module at the end. A test that needs an app skips
 itself with "pan_documents: <app> is not installed", and the script fails on
 that line, so a skip cannot pass quietly.
@@ -23,7 +23,7 @@ that line, so a skip cannot pass quietly.
 ## Rules
 
 - Fields we add to OCA or Odoo models carry the `pan_` prefix.
-- Sales and Project are never dependencies. Their models are met through
+- Sales, Project and Field Service are never dependencies. Their models are met through
   `RECORD_FOLDERS` in `models/pan_documents_setup.py` and the `base.create`
   and `base.write` overrides; their Documents button is a view made in Python with an xml id
   of this module (`noupdate`), so an uninstall removes it.
@@ -43,5 +43,9 @@ that line, so a skip cannot pass quietly.
   `dms.file`. No Microsoft Graph code in this repository yet.
 - Bump `version` in `pan_documents/__manifest__.py` on every change to the
   module.
+- Every text has Dutch: ours in `i18n/nl.po`, what the screens of dms say in
+  `i18n_extra/nl.po`, what dms says from Python in `models/dms_words.py`. Export the
+  `.pot` from a fresh database with Sales, Project and Field Service, never one a
+  test or a person used. A text for everybody (a folder, a note) goes through `models/languages.py`.
 - English for code, commits and docs. No em-dashes in user-facing text.
   Public repository: no customer names.

@@ -37,3 +37,11 @@ class DocumentsCase(TransactionCase):
         self.require("sale.order", "Sales")
         partner = partner or self.company("Order customer")
         return self.env["sale.order"].create(dict(values, partner_id=partner.id))
+
+    def work_order(self, partner=None, **values):
+        self.require("fsm.order", "Field Service")
+        partner = partner or self.company("Boiler customer")
+        location = self.env["fsm.location"].create(
+            {"name": partner.name, "owner_id": partner.id}
+        )
+        return self.env["fsm.order"].create(dict(values, location_id=location.id))

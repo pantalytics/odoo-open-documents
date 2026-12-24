@@ -28,16 +28,18 @@ Added here:
     **Documents user** (the dms User group: read, add and change) and
     **Documents manager** (the dms Manager group: also delete).
   - *Customers and projects*, linked to the chatter, with a top folder
-    per app: `Customers`, `Projects` and `Sales`.
+    per app: `Customers`, `Projects`, `Sales` and `Work Orders`.
   dms's own "create a storage, a folder, a file" onboarding is marked done.
   All of it is made once: a folder or access group you delete stays deleted,
-  also after an upgrade. Without the `Customers`, `Projects` or `Sales` folder,
+  also after an upgrade. Without the folder of an app,
   new files of that app stay in the chatter and no longer reach Documents.
 - **A folder per customer, project and order.** A company contact gets
   its folder in `Customers` when it is created, a project in `Projects`.
-  A quotation gets its folder in `Sales` when it is confirmed. Project and
-  Sales are optional: their folder and button appear when the app is
-  installed, also when it is installed after this module. Anything else
+  A quotation gets its folder in `Sales` when it is confirmed, a work order in
+  `Work Orders` with its first file, such as the report the customer signed.
+  Project, Sales and Field Service (OCA `fieldservice`, with or without
+  `pan_field_service`) are optional: their folder and button appear when the app
+  is installed, also when it is installed after this module. Anything else
   (a person, a quotation, a contact made by a portal user or a website
   visitor) gets a folder with its first file, or when someone presses
   Documents. Rename the company, project or order and its folder follows.
@@ -100,7 +102,7 @@ Added here:
   the company of that record. A manager can open a file or folder to every company, or
   give it to another (*For company*). The folders of customers, projects and
   orders follow the record. With one company you see none of this.
-- **A Documents button** on the contact, project and sales order form,
+- **A Documents button** on the contact, project, sales order and work order form,
   opening that record's folder, for colleagues who have the Documents app.
 - **More about a file.** Its owner, a contact and the record it is about. A
   link to a page elsewhere can be kept between the files.
@@ -120,10 +122,18 @@ Added here:
   record's attachment where it is, whichever folder the file is in by then.
   In the folder of a customer, project or order the file is the attachment:
   new content shows in the chatter, and deleting the file deletes the
-  attachment.
+  attachment. The app of the record can refuse both: with `pan_field_service` a
+  technician cannot change a signed report, and what the office changes is noted
+  on the order.
 - **A copy is a copy.** A copied file has its own content, and so has a file
   that is moved out of a customer's folder: it stays when the customer, or
   the attachment in the chatter, is deleted.
+- **Dutch.** All words of this app, and those of `dms` on its screens, which has
+  no Dutch of its own. The page of a shared link is in the language of the
+  visitor. The folders made on install and the notes in the chatter are one text
+  for everybody: in the language most colleagues use. Folders that are there keep
+  their name and a later one goes with them in English; a group you renamed
+  yourself keeps its name too.
 - **Merged contacts keep their files.** The folder of the contact that goes
   is emptied into the folder of the one that stays.
 - **Logos are not documents.** The value of an image field (a contact's
@@ -201,7 +211,7 @@ memory, records every call, and can be told to fail.
 | Path | What it is |
 |---|---|
 | `pan_documents/` | The Odoo module (technical name `pan_documents`) |
-| `tools/ci_test.sh` | Installs the module with Sales and Project in a fresh database, runs its tests and OCA dms's, then uninstalls it and checks the uninstall was clean. Docker by default; `ODOO_SRC=` for a local Odoo |
+| `tools/ci_test.sh` | Installs the module with Sales, Project and OCA Field Service in a fresh database, runs its tests and OCA dms's, then uninstalls it and checks the uninstall was clean. Docker by default; `ODOO_SRC=` for a local Odoo |
 | `tools/e2e/run.sh` | Works through [the scenarios](docs/SCENARIOS.md) over HTTP and in a browser (Node, Playwright) against a throwaway Odoo with demo data |
 | `tools/ci_version_bump.sh` | Fails when the module changed and its version did not go up |
 | `docs/screenshots/` | The screens above, from a seeded database |
@@ -210,7 +220,7 @@ memory, records every call, and can be told to fail.
 
 From [OCA/dms](https://github.com/OCA/dms), branch 19.0: `dms` (tested
 against `d693679e`). It must be on the addons path. `mail` comes with
-Community. Sales and Project are used when installed and are not required.
+Community. Sales, Project and Field Service are used when installed and are not required.
 
 ## Uninstalling
 

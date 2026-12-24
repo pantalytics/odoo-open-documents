@@ -3,6 +3,8 @@
 import base64
 from urllib.parse import parse_qs, urlparse
 
+from lxml import etree
+
 from odoo import fields
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import Command
@@ -313,6 +315,33 @@ class TestLinkPage(HttpCase, LinkCase):
             wrong, odd = self.url_open(path + "wrong"), self.url_open(path + "a%00b")
             pages = [(r.status_code, r.url.partition("?")[0]) for r in (odd, wrong)]
             self.assertEqual(*pages)
+
+    def test_every_line_has_an_icon(self):
+        """2026-12-24: a web link had a broken picture, and so had any other file
+        dms knows no extension of."""
+        folder = {"directory_id": self.shared.id}
+        self.File.create(
+            [
+                {"name": "Prices", "pan_url": "https://example.com", **folder},
+                {"name": "LICENSE", "content": False, **folder},
+            ]
+        )
+        token = token_of(self.shared.get_portal_url())
+        page = etree.HTML(
+            self.url_open(
+                f"/my/dms/directory/{self.shared.id}?access_token={token}"
+            ).text
+        )
+        lines = {
+            line.findtext(".//a/span[last()]"): line
+            for line in page.iterfind(".//tbody/tr")
+        }
+        self.assertTrue({"Prices", "LICENSE", "Zopen sub"} <= set(lines))
+        self.assertIsNotNone(lines.pop("Prices").find(".//i[@class]"))
+        for name, line in lines.items():
+            picture = self.url_open(line.find(".//img").get("src"))
+            self.assertEqual(picture.status_code, 200, name)
+            self.assertIn("image/", picture.headers["Content-Type"], name)
 
     def test_an_unknown_order(self):
         self.authenticate("ln_reader", "ln_reader")
