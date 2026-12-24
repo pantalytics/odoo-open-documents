@@ -8,8 +8,8 @@ Two dms storages, because dms allows nothing else:
   documents@ mail alias) and `Purchases`. Who may read and change it is
   decided by two dms access groups, Documents user and Documents manager.
 - **Customers and projects** (attachment storage, `pan_role` "records"):
-  one root per app, `Customers`, `Projects` and `Sales`, and under it a
-  folder per record. A file there *is* the
+  one root per app, `Customers`, `Projects`, `Sales` and `Work Orders`, and
+  under it a folder per record. A file there *is* the
   record's chatter attachment (dms links the `ir.attachment`, it does not
   copy it), and whoever can read the record can read the file.
 
@@ -60,6 +60,15 @@ RECORD_FOLDERS = {
         "trigger": {"state"},
         "names": {"name"},
         "form": "sale.view_order_form",
+    },
+    "fsm.order": {
+        "role": "work_orders",
+        "name": "Work Orders",
+        # None up front: most orders have a file only when they are done, the
+        # signed report.
+        "domain": [(0, "=", 1)],
+        "names": {"name", "pan_title"},
+        "form": "fieldservice.fsm_order_form",
     },
 }
 RECORDS_STORAGE_NAME = "Customers and projects"

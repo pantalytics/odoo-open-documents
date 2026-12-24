@@ -70,6 +70,7 @@ class DmsDirectory(models.Model):
             ("customers", "Customers"),
             ("projects", "Projects"),
             ("sales", "Sales"),
+            ("work_orders", "Work Orders"),
         ],
         string="Documents Pro role",
         readonly=True,

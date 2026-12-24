@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Install pan_documents with Sales and Project in a fresh database, run its
-# tests and OCA dms's, then uninstall it and check the uninstall was clean.
+# Install pan_documents with Sales, Project and OCA Field Service in a fresh
+# database, run its tests and OCA dms's, then uninstall it and check the uninstall was clean.
 #
 # Default: the official Odoo image, Docker only (CI and laptops).
 # ODOO_SRC=/path/to/odoo ODOO_PYTHON=/path/to/python: a local Odoo instead,
@@ -8,6 +8,7 @@
 #   odoo, odoo). For a cloud session without Docker.
 # OCA_DMS: a checkout of OCA/dms to use instead of cloning one.
 # OCA_DMS_REF: the branch or commit to clone (default the series).
+# OCA_FIELD_SERVICE / OCA_FIELD_SERVICE_REF: the same for OCA/field-service.
 # ODOO_IMAGE / PG_IMAGE override the images (e.g. a registry mirror).
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -23,17 +24,20 @@ cleanup() {
 }
 trap cleanup EXIT
 
+clone() {  # clone <repo> <dir> <ref>
+  git init -q "$2"
+  git -C "$2" fetch -q --depth 1 "https://github.com/OCA/$1" "$3"
+  git -C "$2" checkout -q FETCH_HEAD
+}
 oca="${OCA_DMS:-}"
-if [[ -z "$oca" ]]; then
-  oca="$work/oca-dms"
-  git init -q "$oca"
-  git -C "$oca" fetch -q --depth 1 https://github.com/OCA/dms "${OCA_DMS_REF:-$series}"
-  git -C "$oca" checkout -q FETCH_HEAD
-fi
+[[ -n "$oca" ]] || { oca="$work/oca-dms"; clone dms "$oca" "${OCA_DMS_REF:-$series}"; }
+fsm="${OCA_FIELD_SERVICE:-}"
+[[ -n "$fsm" ]] || { fsm="$work/oca-fsm"; clone field-service "$fsm" "${OCA_FIELD_SERVICE_REF:-$series}"; }
 echo "OCA/dms at $(git -C "$oca" rev-parse HEAD 2>/dev/null || echo unknown)"
+echo "OCA/field-service at $(git -C "$fsm" rev-parse HEAD 2>/dev/null || echo unknown)"
 
-# Sales and Project are optional for the module and required for its tests.
-odoo_args=(-i pan_documents,sale,project --test-enable --test-tags="/pan_documents,/dms"
+# These apps are optional for the module and required for its tests.
+odoo_args=(-i pan_documents,sale,project,fieldservice --test-enable --test-tags="/pan_documents,/dms"
   --stop-after-init --log-level=test)
 uninstall='env["ir.module.module"].search([("name", "=", "pan_documents")]).button_immediate_uninstall()
 env.cr.commit()
@@ -46,7 +50,7 @@ if [[ -n "${ODOO_SRC:-}" ]]; then
   db="documents_ci_$$"
   odoo=("${ODOO_PYTHON:-python3}" "$ODOO_SRC/odoo-bin")
   conn=(-d "$db" --db_host="${DB_HOST:-localhost}" --db_user="${DB_USER:-odoo}" --db_password="${DB_PASSWORD:-odoo}"
-    --addons-path="$ODOO_SRC/addons,$oca,$here")
+    --addons-path="$ODOO_SRC/addons,$oca,$fsm,$here")
   drop() { PGPASSWORD="${DB_PASSWORD:-odoo}" dropdb -h "${DB_HOST:-localhost}" -U "${DB_USER:-odoo}" --if-exists "$db" || true; }
   trap 'drop; cleanup' EXIT
   "${odoo[@]}" "${conn[@]}" --http-port="${HTTP_PORT:-18669}" "${odoo_args[@]}" 2>&1 | tee "$log"
@@ -59,9 +63,9 @@ else
     -e POSTGRES_USER=odoo -e POSTGRES_PASSWORD=odoo -e POSTGRES_DB=postgres "$pg_image" >/dev/null
   for _ in $(seq 1 30); do docker exec "$net-db" pg_isready -U odoo >/dev/null 2>&1 && break; sleep 1; done
   # The image's entrypoint takes the database from HOST / USER / PASSWORD.
-  run=(docker run --rm -i --network "$net" -v "$here:/mnt/extra-addons:ro" -v "$oca:/mnt/oca:ro"
+  run=(docker run --rm -i --network "$net" -v "$here:/mnt/extra-addons:ro" -v "$oca:/mnt/oca:ro" -v "$fsm:/mnt/fsm:ro"
     -e HOST="$net-db" -e USER=odoo -e PASSWORD=odoo "$odoo_image")
-  paths=(--addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/oca,/mnt/extra-addons)
+  paths=(--addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/oca,/mnt/fsm,/mnt/extra-addons)
   "${run[@]}" odoo -d ci "${paths[@]}" "${odoo_args[@]}" 2>&1 | tee "$log"
   echo "$uninstall" | "${run[@]}" odoo shell -d ci "${paths[@]}" --no-http 2>&1 | tee "$ulog"
 fi

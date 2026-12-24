@@ -418,15 +418,18 @@ class DmsFile(models.Model):
 
     def _inverse_content(self):
         """The content is written; its size and checksum follow from it."""
-        self = self.sudo().with_context(bin_size=False)
+        self = self.with_context(bin_size=False, pan_by_user=not self.env.su).sudo()
         return super(DmsFile, self)._inverse_content()
 
     def _update_content_vals(self, vals, binary):
         """New content of a file that is a record's attachment is new content
-        of that attachment: the chatter shows the same file."""
+        of that attachment: the chatter shows the same file. Written by the
+        user, so the app of the record can refuse it: the report a customer
+        signed stays as it is."""
         vals = super()._update_content_vals(vals, binary)
         if self._pan_is_of_record():
-            self.sudo().attachment_id.with_context(dms_file=True).raw = binary
+            attachment = self.sudo().attachment_id.with_context(dms_file=True)
+            attachment.sudo(not self.env.context.get("pan_by_user")).raw = binary
             vals["content_file"] = False
         return vals
 

@@ -1,6 +1,7 @@
 # Copyright 2026 Pantalytics
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 import base64
+from unittest.mock import patch
 
 from .common import DocumentsCase
 
@@ -45,6 +46,36 @@ class TestAttachments(DocumentsCase):
 
     def test_sale_order_chatter(self):
         self.assertFiledOnce(self.order(), "signed.txt", b"signed order")
+
+    def test_the_signed_report_of_a_work_order(self):
+        """2026-12-24: it was on the order and nowhere in Documents."""
+        order = self.work_order()
+        self.assertFalse(self.folder_of(order), "no folder without a file")
+        report = self.assertFiledOnce(order, "Work order.pdf", b"%PDF-1.4 signed")
+        folder = report.directory_id
+        self.assertEqual(folder.parent_id, self.folder("work_orders"))
+        self.assertEqual(folder.name, order.display_name)
+
+    def test_new_content_is_written_by_the_user(self):
+        """The app of the record may refuse it, and it lets the superuser."""
+        user = self.user("docs_writer", "base.group_user,dms.group_dms_user")
+        user.group_ids += self.env.ref("base.group_partner_manager")
+        dms_file = self.assertFiledOnce(self.company(), "signed.txt", b"signed")
+        Attachment = type(self.env["ir.attachment"])
+        write = Attachment.write
+        writers = []
+
+        def note_writer(attachments, vals):
+            if attachments == dms_file.attachment_id:
+                writers.append((attachments.env.uid, attachments.env.su))
+            return write(attachments, vals)
+
+        with patch.object(Attachment, "write", note_writer):
+            mine = dms_file.with_user(user)
+            mine.content = base64.b64encode(b"other")
+            self.env.flush_all()
+        self.assertEqual(writers, [(user.id, False)])
+        self.assertEqual(dms_file.attachment_id.raw, b"other")
 
     def test_deleting_the_file_deletes_the_attachment(self):
         partner = self.company()

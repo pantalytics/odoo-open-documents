@@ -137,6 +137,8 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | C14 | admin | The customer is deleted | The folder goes too | http, chatter; unit, record_folders |
 | C16 | user | A customer named with a slash, HTML and emoji | Gets a folder | http, chatter |
 | S18 | user | Documents on a customer, uploads the same name twice | Two attachments of the customer | browser, screens |
+| B03 | user | A technician finishes a signed work order | The report is in the folder of that order under Work Orders, for who can read the order | unit, attachments and access; by hand with `pan_field_service` on 2026-12-24 |
+| B04 | user | Replaces the content of a record's file | Written in their name, so the app of the record can refuse it, as Field Service does for a signed report | unit, attachments; by hand with `pan_field_service` on 2026-12-24 |
 | B01 | user | Merges two contacts | The files are together | unit, content |
 | B02 | user | Moves a file out of the customer's folder, then the customer is deleted | The file stays | unit, content |
 
@@ -167,7 +169,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 
 | Id | Who | What | Expected | Covered |
 |---|---|---|---|---|
-| I01 | admin | Installs, with and without Sales and Project | Folders and buttons of what is there | unit, setup |
+| I01 | admin | Installs, with and without Sales, Project and Field Service | Folders and buttons of what is there | unit, setup |
 | I02 | admin | Uninstalls and installs again | Closed in between, back after | unit, uninstall; `tools/ci_test.sh` |
 | I03 | admin | Uninstalls with links, also of archived files | Every link ends | unit, uninstall |
 | I06 | admin | Uninstalls with two companies and an archived file named as a newer one, also with 255 bytes | Every file is kept, the archived one gets a number | unit, uninstall; by hand on the database of the scripts, with thousands of files |
