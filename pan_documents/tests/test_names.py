@@ -68,6 +68,46 @@ class TestNames(DocumentsCase):
             self.File.create(values)
         self.assertEqual(len(folder.copy().file_ids), 3)
 
+    def test_a_copied_folder_keeps_the_names_in_it(self):
+        """A folder with the forms for a new project is copied for each."""
+        top = self.folder("purchases")
+        folder = self.Directory.create({"name": "Forms", "parent_id": top.id})
+        below = self.Directory.create({"name": "Drawings", "parent_id": folder.id})
+        for name, where in (
+            ("quote.txt", folder),
+            ("quote(1).txt", folder),
+            ("plan.txt", below),
+        ):
+            values = {"name": name, "directory_id": where.id, "content": "eA=="}
+            self.File.create(values)
+        copied = folder.copy()
+        self.assertEqual(copied.name, "Forms(1)")
+        self.assertEqual(
+            sorted(copied.file_ids.mapped("name")), ["quote(1).txt", "quote.txt"]
+        )
+        self.assertEqual(copied.child_directory_ids.name, "Drawings")
+        self.assertEqual(copied.child_directory_ids.file_ids.name, "plan.txt")
+
+    def test_two_of_one_name_restored_together(self):
+        folder = self.folder("purchases")
+        values = {"name": "a.txt", "directory_id": folder.id, "content": "eA=="}
+        old = self.File
+        for _ in range(2):
+            old |= self.File.create(values)
+            old.action_archive()
+            self.env.invalidate_all()
+        old.action_unarchive()
+        self.assertEqual(sorted(old.mapped("name")), ["a(1).txt", "a.txt"])
+
+    def test_a_name_that_is_taken_is_said(self):
+        """Of many files that are moved, one can be the reason."""
+        inbox, purchases = self.folder("inbox"), self.folder("purchases")
+        values = {"directory_id": inbox.id, "content": b"eA=="}
+        files = self.File.create([dict(values, name=f"{n}.txt") for n in range(5)])
+        self.File.create(dict(values, name="3.txt", directory_id=purchases.id))
+        with self.assertRaisesRegex(ValidationError, r"3\.txt"):
+            files.write({"directory_id": purchases.id})
+
     def test_restored_with_the_longest_name(self):
         name = "n" * 251 + ".txt"
         folder = self.folder("purchases")

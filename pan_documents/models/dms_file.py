@@ -350,6 +350,28 @@ class DmsFile(models.Model):
                         self.env._("You can lock a file only in your own name.")
                     )
 
+    def unlock(self):
+        """A manager who may change the file opens the lock of a colleague: who
+        locked it can be away, or gone."""
+        others = self.browse()
+        if not self.env.su and self._pan_decides_access():
+            who = (self.env["res.users"], self.env.user)
+            others = self.filtered(lambda f: f.sudo().locked_by not in who)
+        if others:
+            others.check_access("read")
+            may_change = self._get_permission_domain("in", [True], "write")
+            allowed = (
+                self.sudo()
+                .with_context(active_test=False)
+                .search(Domain("id", "in", others.ids) & Domain(may_change))
+            )
+            if others - allowed.sudo(False):
+                raise AccessError(
+                    self.env._("You do not have the right to change this file.")
+                )
+            allowed.write({"locked_by": False})
+        return super(DmsFile, self - others).unlock() if self - others else None
+
     def _pan_check_destination(self):
         """Moving a file takes the right to add files where it goes to. dms
         asks only for write access to the file."""
@@ -444,7 +466,9 @@ class DmsFile(models.Model):
             folder = dms_file.sudo().directory_id
             folder = folder.browse(vals.get("directory_id") or folder.id)
             if folder not in taken:
-                taken[folder] = set(folder.file_ids.mapped("name"))
+                # A file that is copied with its folder goes into a new one.
+                along = self.env.context.get("pan_copied_along")
+                taken[folder] = set(() if along else folder.file_ids.mapped("name"))
             vals["name"] = numbered_name(dms_file.name, taken[folder])
             taken[folder].add(vals["name"])
             vals.pop("locked_by", None)
@@ -595,6 +619,19 @@ class DmsFile(models.Model):
                     )
                 )
 
+    @api.constrains("storage_id", "res_model", "res_id")
+    def _check_storage_id_attachment_res_model(self):
+        """dms speaks of a model and a record, to who only chose Customers."""
+        for folder in self.directory_id:
+            if folder.storage_id.save_type == "attachment" and not folder.res_id:
+                raise ValidationError(
+                    self.env._(
+                        "Choose the folder of one customer, project or order: files "
+                        "go in there."
+                    )
+                )
+        return super()._check_storage_id_attachment_res_model()
+
     # -- names -----------------------------------------------------------
 
     @api.model
@@ -643,17 +680,19 @@ class DmsFile(models.Model):
         self.flush_recordset(["name", "directory_id", "active"])
         self.env.cr.execute(
             """
-            SELECT 1 FROM dms_file f JOIN dms_file other
+            SELECT DISTINCT f.name FROM dms_file f JOIN dms_file other
               ON other.directory_id = f.directory_id AND other.name = f.name
              AND other.id != f.id AND other.active
-            WHERE f.id = ANY(%s) AND f.active LIMIT 1
+            WHERE f.id = ANY(%s) AND f.active ORDER BY f.name LIMIT 5
             """,
             [self.ids],
         )
-        if self.env.cr.fetchone():
+        twice = [name for (name,) in self.env.cr.fetchall()]
+        if twice:
             raise ValidationError(
                 self.env._(
-                    "A file with the same name already exists in this directory."
+                    "A file with the same name already exists in this directory: %s",
+                    ", ".join(twice),
                 )
             )
 
@@ -747,11 +786,17 @@ class DmsFile(models.Model):
         return res
 
     def _pan_restore_names(self):
-        """A file that comes back next to a newer one of the same name gets a
-        number."""
+        """A file that comes back next to a newer one of the same name, or
+        together with another, gets a number."""
+        there = self.sudo().with_context(active_test=True)
+        taken = {}
         for dms_file in self.filtered(lambda f: not f.active):
-            others = dms_file.sudo().directory_id.file_ids - dms_file
-            name = numbered_name(dms_file.name, set(others.mapped("name")))
+            folder_id = dms_file.sudo().directory_id.id
+            if folder_id not in taken:
+                files = there.search([("directory_id", "=", folder_id)])
+                taken[folder_id] = set(files.mapped("name"))
+            name = numbered_name(dms_file.name, taken[folder_id])
+            taken[folder_id].add(name)
             if name != dms_file.name:
                 dms_file.name = name
 

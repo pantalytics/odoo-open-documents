@@ -43,8 +43,9 @@ class IrAttachment(models.Model):
 
     def _dms_directories_create(self):
         record = self.env[self.res_model].browse(self.res_id)
-        self.env["pan.documents.setup"]._pan_one_at_a_time(record)
-        return super()._dms_directories_create()
+        Setup = self.env["pan.documents.setup"]
+        Setup._pan_one_at_a_time(record)
+        return super(IrAttachment, Setup._pan_plain(self))._dms_directories_create()
 
     def unlink(self):
         """Whoever may delete the attachment takes it out of Documents too, also

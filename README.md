@@ -125,9 +125,13 @@ Added here:
   attachment. The app of the record can refuse both: with `pan_field_service` a
   technician cannot change a signed report, and what the office changes is noted
   on the order.
+- **A lock is not for ever.** A manager who may change a file can unlock it for
+  a colleague who is away or gone. In dms only the one who locked it could.
 - **A copy is a copy.** A copied file has its own content, and so has a file
   that is moved out of a customer's folder: it stays when the customer, or
-  the attachment in the chatter, is deleted.
+  the attachment in the chatter, is deleted. A copied folder keeps the
+  names in it, so a folder with forms can be copied for each project. The folder
+  of a customer, project or order cannot be put into the one of another.
 - **Dutch.** All words of this app, and those of `dms` on its screens, which has
   no Dutch of its own. The page of a shared link is in the language of the
   visitor. The folders made on install and the notes in the chatter are one text
@@ -176,6 +180,8 @@ Good to know, all of it how dms works:
 - The small picture on a file card is the person who made the file, not its
   owner.
 - In the folder of a customer, project or order you add files, not subfolders.
+- A file you move out of the folder of a customer, project or order stays in the
+  chatter there, and *Documents* on that record brings it into the folder again.
 
 ## Why two storages
 

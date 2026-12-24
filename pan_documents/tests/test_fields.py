@@ -218,6 +218,33 @@ class TestFields(DocumentsCase):
         dms_file.unlock()
         self.assertFalse(dms_file.locked_by)
 
+    def test_a_lock_of_someone_who_left(self):
+        """A manager who may change the file opens the lock; nobody else does."""
+        self.file.with_user(self.maker).lock()
+        other = self.user("fi_other", "base.group_user,dms.group_dms_user")
+        self.maker.active = False
+        self.env.invalidate_all()
+        self.refused(self.file.with_user(other).unlock)
+        dms_file = self.file.with_user(self.manager)
+        self.refused(lambda: dms_file.write({"name": "mine.txt"}))
+        dms_file.unlock()
+        self.assertFalse(self.file.locked_by)
+        dms_file.name = "mine.txt"
+
+    def test_a_lock_in_a_folder_the_manager_only_reads(self):
+        self.file.with_user(self.maker).lock()
+        readers = self.env["dms.access.group"].create(
+            {"name": "Look", "explicit_user_ids": [Command.set(self.manager.ids)]}
+        )
+        self.top.sudo().write(
+            {"inherit_group_ids": False, "group_ids": [Command.set(readers.ids)]}
+        )
+        self.env.flush_all()
+        self.env.invalidate_all()
+        self.assertEqual(self.file.with_user(self.manager).name, self.file.name)
+        self.refused(self.file.with_user(self.manager).unlock)
+        self.assertEqual(self.file.sudo().locked_by, self.maker)
+
     def test_what_a_user_fills_in(self):
         folder = self.top.with_user(self.maker)
         labels = {

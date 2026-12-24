@@ -4,7 +4,7 @@
 #   BASE=http://127.0.0.1:8123 DB=documents tools/e2e/run.sh [script ...]
 cd "$(dirname "$0")" || exit 2
 failed=0
-for name in ${*:-rights links chatter folders screens}; do
+for name in ${*:-rights links chatter folders mistakes screens}; do
     node "$name.cjs" || failed=1
 done
 exit $failed

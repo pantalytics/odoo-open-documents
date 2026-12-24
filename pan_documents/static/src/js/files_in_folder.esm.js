@@ -94,20 +94,26 @@ const filesInFolder = () => ({
         if (!folder) {
             return;
         }
+        const problems = new Map(); // what went wrong, with the names
         this.panUi.block({message: _t("Uploading...")});
         try {
             for (const file of files) {
                 const problem = await this.panUploadOne(file, folder);
                 if (problem) {
-                    this.notification.add(problem, {
-                        title: file.name,
-                        type: "danger",
-                        sticky: true,
-                    });
+                    problems.set(problem, [...(problems.get(problem) || []), file.name]);
                 }
             }
         } finally {
             this.panUi.unblock();
+        }
+        // One message for each: a lost connection would fill the screen.
+        for (const [problem, names] of problems) {
+            const more = names.length > 10 ? ` (+${names.length - 10})` : "";
+            this.notification.add(problem, {
+                title: names.slice(0, 10).join(", ") + more,
+                type: "danger",
+                sticky: true,
+            });
         }
         // Where the user is, with the new files and counts.
         await this.env.searchModel._notify();

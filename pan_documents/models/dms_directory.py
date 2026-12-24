@@ -112,6 +112,23 @@ class DmsDirectory(models.Model):
                     self.env._("A directory with the same name already exists.")
                 )
 
+    @api.constrains("storage_id", "model_id")
+    def _check_storage_id_attachment_model_id(self):
+        """dms speaks of a model and a record, to who only wants a subfolder."""
+        for folder in self:
+            if (
+                folder.storage_id.save_type == "attachment"
+                and not folder.is_root_directory
+                and not folder.res_id
+            ):
+                raise ValidationError(
+                    self.env._(
+                        "You cannot make a folder here: each customer, project or "
+                        "order has one."
+                    )
+                )
+        return super()._check_storage_id_attachment_model_id()
+
     def init(self):
         """Up to 19.0.1.3.0 there was an index on the full path of a folder.
         PostgreSQL refuses a value over 2704 bytes in it, so a deep folder could
@@ -189,6 +206,31 @@ class DmsDirectory(models.Model):
                     )
                 )
 
+    def copy_data(self, default=None):
+        """What is in a folder keeps its name in the copy."""
+        along = self.env.context.get("pan_copied_along")
+        inside = self.with_context(pan_copied_along=True)
+        vals_list = super(DmsDirectory, inside).copy_data(default)
+        if along:
+            for folder, vals in zip(self, vals_list, strict=True):
+                vals["name"] = folder.name
+        return vals_list
+
+    def _pan_check_not_into_a_record(self, parent_id):
+        """A record that is deleted takes its folder along, with all in it: the
+        folder of another record is not put in there."""
+        parent = self.sudo().browse(parent_id or [])
+        record = (parent.res_model, parent.res_id)
+        for folder in self.sudo() if parent.res_id else ():
+            if folder.res_id and (folder.res_model, folder.res_id) != record:
+                raise UserError(
+                    self.env._(
+                        "%s is the folder of a customer, project or order: it "
+                        "stays where it is.",
+                        folder.name,
+                    )
+                )
+
     @api.model_create_multi
     def create(self, vals_list):
         self._pan_check_new(vals_list)
@@ -213,6 +255,8 @@ class DmsDirectory(models.Model):
 
     def _pan_write(self, vals):
         moved = "parent_id" in vals
+        if moved and not self.env.su:
+            self._pan_check_not_into_a_record(vals["parent_id"])
         before = {}
         if moved and not self._pan_decides_access():
             before = {

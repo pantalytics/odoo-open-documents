@@ -35,6 +35,9 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | U21 | user | An extension that is not allowed, in capitals | Refused | http, folders |
 | U22 | user | Ten uploads of `photo.jpg` in the same second | Ten files, each with its own name | http, folders |
 | X01 | user | A broken PNG, JPG, PDF and SVG | All go in, with an icon | http, folders; unit, names |
+| U23 | user | The connection is lost after two of fifteen files | One message with the first ten names and how many more | browser, mistakes |
+| U24 | user | Refreshes the page during an upload of twenty | What was in is in, once; the rest was not sent and nothing says so | browser, mistakes |
+| U25-U26 | user | Uploads into Customers itself, or makes a folder there or in the folder of a customer | Told in words where files go | browser, mistakes; unit, record_folders |
 | X10 | user | Drops a folder from the desktop | Says it was not uploaded | ✗ a browser test cannot drop a real folder |
 | X11 | user | A virus | Refused | ✗ Odoo has no scanner |
 
@@ -59,8 +62,18 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | D13 | user | Restores a file next to a newer one of the same name, also one of 255 bytes | It comes back with a number, in 255 bytes | http, folders (a short name); unit, names |
 | D14 | user | Copies a file | Same content, another name | http, folders; unit, content |
 | D16 | user | Copies a folder with `scan.pdf` and `scan(1).pdf` in it | Both are in the copy | unit, names |
+| D17 | user | Copies a folder with forms and a subfolder for a new project | The files and the subfolder keep their names | http, mistakes; unit, names |
+| D18 | user | Restores two archived files of one name together | Both back, one with a number | http, mistakes; unit, names |
+| D19 | user | Moves thirty files, one name is taken there | Refused, and the name is said; all stay | http, mistakes; unit, names |
+| D20 | user, manager | Move one file at the same moment | It is in one of the two folders | http, mistakes |
+| D21 | user, manager | Puts the folder of a customer into the one of another | Refused: it would be deleted with the other customer | http, mistakes; unit, record_folders |
+| D22 | manager, user | Deletes a folder while the other uploads into it | No file without a folder | http, mistakes |
+| D23 | user | Renames a folder in a tab that was open while a manager moved it | Both changes stay | http, mistakes |
+| D24 | user | Three thousand files in a folder: rename, move, copy it, next to ten thousand customers | Rename under a second, move six, copy forty | by hand on 2026-12-24 |
 | D15 | user | Moves a file next to one of the same name | Refused in words | http, folders |
-| K01 | user, manager | One locks, the other changes, archives, deletes, unlocks | Refused, until the first unlocks | http, folders |
+| K01 | user, manager | One locks, the other changes, archives, deletes | Refused, until it is unlocked | http, folders |
+| K02 | manager | Unlocks a file of a colleague who left | Unlocked, when the manager may change the file | browser, mistakes, also on a phone; unit, fields |
+| K03 | user | Unlocks a file of a colleague | Refused, no button | browser, mistakes; unit, fields |
 | X02 | user | A link `javascript:` | Refused | http, folders |
 | X03 | user | Opens a file about a deleted customer | Opens | http, folders |
 | X04 | user | Opens a file about a project they cannot see | The name of the project is not shown | http, folders |
@@ -90,6 +103,9 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | A04 | user | Points a file at somebody else's attachment | Refused | unit, file_fields |
 | A05 | manager | Only for, on one file | Narrower, never wider | unit, file_fields |
 | A06 | user | Adds a file in the Inbox with two companies | The other company does not see it | unit, companies |
+| A07 | user | Is taken out of an access group while logged in | Closed that moment | http, mistakes |
+| A08 | user | A customer becomes one of another company | Its files close here and open there | http, mistakes |
+| A09 | portal | Is in an access group: opens that folder, and another by its address | Only that folder | http, mistakes |
 | C15 | user | A project is closed while they work in it | Its files are closed that moment | http, chatter |
 
 ## Links
@@ -120,6 +136,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | L32 | visitor | Opens a link in Dutch and in English | The page is in their language | unit, dutch |
 | L33 | manager | Shares a folder with a Dutch and an English contact | Each gets the mail in their own language | unit, dutch |
 | L34 | visitor | Opens a shared folder with a web link in it and a file without an extension, also on a phone | Each has an icon, and the last column fits | unit, links; screenshots at 1440 and 390 wide |
+| L35 | manager | Copies a shared folder | The copy has no link | http, mistakes |
 | L30 | manager | A password on a link | | ✗ not built |
 | L31 | visitor | Uploads through a link | | ✗ not built |
 
@@ -139,6 +156,11 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | C13 | user | The customer is archived | Folder and files stay | http, chatter |
 | C14 | admin | The customer is deleted | The folder goes too | http, chatter; unit, record_folders |
 | C16 | user | A customer named with a slash, HTML and emoji | Gets a folder | http, chatter |
+| C18 | user | Makes a customer from a quotation, with an address | The folder has the name, not the address | browser, mistakes; unit, record_folders |
+| C22 | user | Confirms an order twice at once, and thirty orders together | One folder each | http, mistakes |
+| C23 | user | Imports customers, one name twice | A folder each | http, mistakes |
+| C24 | user | Moves a file out of the folder of a customer and presses Documents there again | It is there again: the chatter still has the attachment | ✗ known, by hand on 2026-12-24 |
+| C25 | user | Renames a file in the folder of a customer | The chatter keeps the old name | ✗ known, by hand on 2026-12-24 |
 | S18 | user | Documents on a customer, uploads the same name twice | Two attachments of the customer | browser, screens |
 | B03 | user | A technician finishes a signed work order | The report is in the folder of that order under Work Orders, for who can read the order | unit, attachments and access; by hand with `pan_field_service` on 2026-12-24 |
 | B04 | user | Replaces the content of a record's file | Written in their name, so the app of the record can refuse it, as Field Service does for a signed report | unit, attachments; by hand with `pan_field_service` on 2026-12-24 |
@@ -182,6 +204,8 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | I08 | admin | Updates from 1.8.0 with Dutch on, with files and a group of a name of its own | New Dutch; the folders and the group keep their name; the folder of an app installed later is English too | unit, dutch; by hand |
 | I09 | user | Works in another language than Dutch | English where dms has none | ✗ Dutch only |
 | I10 | admin | Installs or upgrades, looks at the home screen | Documents has our icon of now, also where an older one of ours was; one they chose or uploaded stays | unit, menu_icon |
+| I11 | admin | Uninstalls Sales and Project, and installs them again | The folders of the records that are gone go too; new projects and orders get theirs | unit, record_folders; by hand on 2026-12-24 |
+| I12 | admin | Updates from 1.9.1 with a customer folder that has an address in its name | The folder gets the name of the customer | by hand on 2026-12-24 |
 
 I04 is run by hand: install the released version, fill it with
 `tools/e2e/run.sh chatter`, update, and run every script again.
