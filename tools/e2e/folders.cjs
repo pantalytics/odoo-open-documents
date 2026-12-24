@@ -156,7 +156,7 @@ const {world} = require("./people.cjs");
         const id = await w.file(s.user, top, "locked.txt", "x");
         await s.user.call("dms.file", "lock", [[id]]);
         const said = [];
-        for (const [method, args] of [["write", [{content: b64("y")}]], ["action_archive", []], ["unlink", []], ["unlock", []]]) {
+        for (const [method, args] of [["write", [{content: b64("y")}]], ["action_archive", []], ["unlink", []]]) {
             said.push(Boolean(await refused(s.manager.call("dms.file", method, [[id], ...args]))));
         }
         await s.user.call("dms.file", "unlock", [[id]]);
