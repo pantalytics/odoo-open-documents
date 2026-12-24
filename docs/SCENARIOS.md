@@ -119,6 +119,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | S22 | manager | Shares a file, reads the link, stops sharing on the form | The button goes, the link is closed | browser, screens |
 | L32 | visitor | Opens a link in Dutch and in English | The page is in their language | unit, dutch |
 | L33 | manager | Shares a folder with a Dutch and an English contact | Each gets the mail in their own language | unit, dutch |
+| L34 | visitor | Opens a shared folder with a web link in it and a file without an extension, also on a phone | Each has an icon, and the last column fits | unit, links; screenshots at 1440 and 390 wide |
 | L30 | manager | A password on a link | | ✗ not built |
 | L31 | visitor | Uploads through a link | | ✗ not built |
 

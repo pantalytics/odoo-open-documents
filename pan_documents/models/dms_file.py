@@ -551,6 +551,10 @@ class DmsFile(models.Model):
             except UserError:
                 one.image_1920 = False
 
+    def _get_icon_placeholder_name(self):
+        """Without an extension dms makes the address of the folder of its icons."""
+        return super()._get_icon_placeholder_name() or "file_unknown.svg"
+
     # -- what dms does not take ------------------------------------------
 
     @api.model

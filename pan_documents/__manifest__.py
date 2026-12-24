@@ -14,6 +14,7 @@
         "views/dms_directory_views.xml",
         "views/dms_file_views.xml",
         "views/dms_storage_views.xml",
+        "views/portal_templates.xml",
     ],
     "assets": {
         "web.assets_backend": ["pan_documents/static/src/js/files_in_folder.esm.js"],

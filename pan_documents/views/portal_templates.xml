@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <template id="portal_my_dms" inherit_id="dms.portal_my_dms">
+        <!-- Its longest word is shorter than a date: on a phone it goes over two lines. -->
+        <xpath expr="//thead//th[last()]" position="attributes">
+            <attribute name="class" add="text-wrap" separator=" " />
+        </xpath>
+        <xpath expr="//tr[hasclass('tr_dms_file')]//img" position="attributes">
+            <attribute name="t-if">not dms_file.pan_url</attribute>
+        </xpath>
+        <xpath expr="//tr[hasclass('tr_dms_file')]//img" position="after">
+            <span t-else="" class="o_portal_contact_img d-inline-flex align-items-center justify-content-center">
+                <i class="fa fa-link text-muted" />
+            </span>
+        </xpath>
+    </template>
+</odoo>
