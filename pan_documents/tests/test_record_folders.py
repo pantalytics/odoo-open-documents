@@ -1,5 +1,9 @@
 # Copyright 2026 Pantalytics
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+from unittest.mock import patch
+
+from odoo.exceptions import UserError, ValidationError
+
 from .common import DocumentsCase
 
 
@@ -113,3 +117,69 @@ class TestRecordFolders(DocumentsCase):
         folder = self.folder_of(person)
         self.assertTrue(folder)
         self.assertEqual(action["context"]["default_directory_id"], folder.id)
+
+    def test_a_customer_made_from_a_quotation(self):
+        """The field Customer of a quotation asks for the address in the name."""
+        Partner = self.env["res.partner"].with_context(show_address=1)
+        values = {"name": "Quoted BV", "is_company": True, "street": "Kade 1"}
+        partner = Partner.create(values)
+        self.assertIn("Kade 1", partner.display_name)
+        self.assertEqual(self.folder_of(partner).name, "Quoted BV")
+        partner.name = "Quoted NV"
+        self.assertEqual(self.folder_of(partner).name, "Quoted NV")
+        person = Partner.create({"name": "Jane Doe", "street": "Kade 2"})
+        person.message_post(body="x", attachments=[("a.txt", b"a")])
+        self.assertEqual(self.folder_of(person).name, "Jane Doe")
+
+    def test_a_customer_folder_does_not_go_into_another(self):
+        """It would be deleted with the other customer."""
+        one, other = self.company("One"), self.company("Other")
+        folder, there = self.folder_of(one), self.folder_of(other)
+        for group in ("dms.group_dms_user", "dms.group_dms_manager"):
+            user = self.user(
+                f"rf_{group}", f"base.group_user,base.group_partner_manager,{group}"
+            )
+            with self.assertRaisesRegex(UserError, "stays where it is"):
+                folder.with_user(user).write({"parent_id": there.id})
+        self.assertEqual(folder.parent_id, self.folder("customers"))
+
+    def test_an_app_that_is_gone_leaves_no_folders(self):
+        """Its records are gone, and after an install their ids come again."""
+        project = self.project("Secret plan")
+        filled = self.project("With a file")
+        folder, full = self.folder_of(project), self.folder_of(filled)
+        self.File.create({"name": "a.txt", "directory_id": full.id, "content": b"eA=="})
+        root = self.folder("projects")
+        self.setup._pan_forget_uninstalled()
+        self.assertTrue(folder.exists())
+        # What an uninstall of Project leaves: Odoo takes the model away.
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE dms_directory SET model_id = NULL WHERE res_model = %s",
+            ["project.project"],
+        )
+        self.env.invalidate_all()
+        available = [m for m in self.setup._pan_available() if m != "project.project"]
+        Setup = self.env.registry["pan.documents.setup"]
+        with patch.object(Setup, "_pan_available", lambda self: available):
+            self.setup._pan_forget_uninstalled()
+        self.assertFalse(folder.exists())
+        self.assertTrue(full.exists())
+        self.assertTrue(root.exists())
+        # And back.
+        self.setup._pan_ensure()
+        self.assertEqual(self.folder_of(self.project("Next")).parent_id, root)
+        self.assertEqual(full.model_id, root.model_id)
+
+    def test_a_file_or_folder_in_the_wrong_place(self):
+        user = self.user("rf_place", "base.group_user,dms.group_dms_user")
+        root, below = self.folder("customers"), self.folder_of(self.company())
+        with self.assertRaisesRegex(ValidationError, "folder of one customer"):
+            self.File.with_user(user).create(
+                {"name": "a.txt", "directory_id": root.id, "content": b"eA=="}
+            )
+        for parent in (root, below):
+            with self.assertRaisesRegex(ValidationError, "cannot make a folder here"):
+                self.Directory.with_user(user).create(
+                    {"name": "Sub", "parent_id": parent.id}
+                )

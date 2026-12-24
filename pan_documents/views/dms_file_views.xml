@@ -8,6 +8,14 @@
         <field name="inherit_id" ref="dms.view_dms_file_form" />
         <field name="arch" type="xml">
             <button name="unlock" position="after">
+                <button
+                    name="unlock"
+                    type="object"
+                    string="Unlock"
+                    groups="dms.group_dms_manager"
+                    invisible="not is_locked or is_lock_editor"
+                    confirm="A colleague locked this file. Unlock it anyway?"
+                />
                 <field name="access_token" invisible="1" />
                 <button
                     name="action_pan_stop_sharing"

@@ -48,9 +48,20 @@ msgid "%s holds files or folders you cannot open, so you cannot delete it."
 msgstr "In %s staan bestanden of mappen die je niet kunt openen. Daarom kun je deze map niet verwijderen."
 
 #. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_directory.py:0
+msgid "%s is the folder of a customer, project or order: it stays where it is."
+msgstr "%s is de map van een klant, project of order: die blijft waar hij is."
+
+#. module: pan_documents
 #: model:ir.model.fields,help:pan_documents.field_dms_directory__alias_defaults
 msgid "A Python dictionary that will be evaluated to provide default values when creating new records for this alias."
 msgstr "Een Python-dictionary met de standaardwaarden voor nieuwe records van deze alias."
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form
+msgid "A colleague locked this file. Unlock it anyway?"
+msgstr "Een collega heeft dit bestand vergrendeld. Toch ontgrendelen?"
 
 #. module: pan_documents
 #. odoo-python
@@ -85,8 +96,8 @@ msgstr "Een bestand in een opslag voor bijlagen moet bij een record horen."
 #. module: pan_documents
 #. odoo-python
 #: code:addons/pan_documents/models/dms_file.py:0
-msgid "A file with the same name already exists in this directory."
-msgstr "Er staat al een bestand met deze naam in deze map."
+msgid "A file with the same name already exists in this directory: %s"
+msgstr "Er staat al een bestand met deze naam in deze map: %s"
 
 #. module: pan_documents
 #. odoo-python
@@ -174,6 +185,12 @@ msgstr "Basis"
 #: code:addons/pan_documents/static/src/js/files_in_folder.esm.js:0
 msgid "Choose a folder first."
 msgstr "Kies eerst een map."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_file.py:0
+msgid "Choose the folder of one customer, project or order: files go in there."
+msgstr "Kies de map van één klant, project of order: daar horen de bestanden in."
 
 #. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_dms_storage__pan_provider_model
@@ -705,6 +722,11 @@ msgid "This link ended on %s. Change that date to share it again."
 msgstr "Deze link is geëindigd op %s. Wijzig die datum om weer te delen."
 
 #. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form
+msgid "Unlock"
+msgstr "Ontgrendelen"
+
+#. module: pan_documents
 #. odoo-javascript
 #: code:addons/pan_documents/static/src/js/files_in_folder.esm.js:0
 msgid "Uploading..."
@@ -735,9 +757,21 @@ msgstr "Je kunt een bestand alleen op je eigen naam vergrendelen."
 
 #. module: pan_documents
 #. odoo-python
+#: code:addons/pan_documents/models/dms_directory.py:0
+msgid "You cannot make a folder here: each customer, project or order has one."
+msgstr "Je kunt hier geen map maken: elke klant, elk project en elke order heeft er een."
+
+#. module: pan_documents
+#. odoo-python
 #: code:addons/pan_documents/models/dms_file.py:0
 msgid "You do not have the right to add files to this folder."
 msgstr "Je mag geen bestanden aan deze map toevoegen."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_file.py:0
+msgid "You do not have the right to change this file."
+msgstr "Je mag dit bestand niet wijzigen."
 
 #. module: pan_documents
 #: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form

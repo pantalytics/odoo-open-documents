@@ -139,6 +139,28 @@ class PanDocumentsSetup(models.AbstractModel):
         }
         if made & gone:
             self._pan_set_made(made - gone)
+            self._pan_drop_empty_folders()
+
+    @api.model
+    def _pan_drop_empty_folders(self):
+        """The folders of the records of an app that is uninstalled. Odoo deleted
+        the records with their attachments, and once the app is back their ids
+        belong to other records."""
+        missing = [m for m in RECORD_FOLDERS if m not in self._pan_available()]
+        folders = (
+            self.env["dms.directory"]
+            .sudo()
+            .search(
+                [
+                    ("res_model", "in", missing),
+                    ("res_id", "!=", False),
+                    # Odoo took the model away: its code is not merely missing.
+                    ("model_id", "=", False),
+                ]
+            )
+        )
+        inside = folders.with_context(active_test=False)
+        inside.filtered(lambda f: not f.file_ids and not f.child_directory_ids).unlink()
 
     @api.model
     def _pan_ensure(self):
@@ -306,6 +328,13 @@ class PanDocumentsSetup(models.AbstractModel):
     @api.model
     def _pan_ensure_records(self):
         available = self._pan_available()
+        # An app that was away took its model out of the folders it left, and no
+        # folder can be made below one without.
+        IrModel = self.env["ir.model"].sudo()
+        Directory = self.env["dms.directory"].sudo()
+        for model in available:
+            left = [("res_model", "=", model), ("model_id", "=", False)]
+            Directory.search(left).write({"model_id": IrModel._get_id(model)})
         storage = self._pan_storage(
             "records",
             {
@@ -318,12 +347,10 @@ class PanDocumentsSetup(models.AbstractModel):
         available = [model for model in available if self._pan_once(f"root:{model}")]
         if not storage or not available:
             return
-        IrModel = self.env["ir.model"].sudo()
         models_wanted = IrModel.search([("model", "in", available)])
         missing = models_wanted - storage.model_ids
         if missing:
             storage.write({"model_ids": [(4, m.id) for m in missing]})
-        Directory = self.env["dms.directory"].sudo()
         for model in available:
             spec = RECORD_FOLDERS[model]
             if Directory.search([("pan_role", "=", spec["role"])], limit=1):
@@ -435,6 +462,14 @@ class PanDocumentsSetup(models.AbstractModel):
         )
 
     @api.model
+    def _pan_plain(self, records):
+        """These without what a screen asks of their names: on a quotation the name
+        of a customer has the address below it."""
+        kept = ("lang", "tz", "allowed_company_ids", "attaching_to_record")
+        context = self.env.context
+        return records.with_context({k: context[k] for k in kept if k in context})
+
+    @api.model
     def _pan_folders_for(self, records, force=False):
         """Make the folder of each record that has none.
 
@@ -444,7 +479,7 @@ class PanDocumentsSetup(models.AbstractModel):
         root = self._pan_root(records._name)
         if not root or not records:
             return self.env["dms.directory"]
-        records = records.sudo()
+        records = self._pan_plain(records.sudo())
         domain = RECORD_FOLDERS[records._name]["domain"]
         if domain and not force:
             records = records.filtered_domain(domain)
@@ -567,7 +602,7 @@ class PanDocumentsSetup(models.AbstractModel):
     def _pan_rename_folders(self, records):
         """A renamed company, project or order renames its folder."""
         folders = self._pan_record_folders(records)
-        by_id = {record.id: record for record in records.sudo()}
+        by_id = {record.id: record for record in self._pan_plain(records.sudo())}
         for folder in folders:
             record = by_id.get(folder.res_id)
             new = record and record.display_name

@@ -47,8 +47,19 @@ msgid "%s holds files or folders you cannot open, so you cannot delete it."
 msgstr ""
 
 #. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_directory.py:0
+msgid "%s is the folder of a customer, project or order: it stays where it is."
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields,help:pan_documents.field_dms_directory__alias_defaults
 msgid "A Python dictionary that will be evaluated to provide default values when creating new records for this alias."
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form
+msgid "A colleague locked this file. Unlock it anyway?"
 msgstr ""
 
 #. module: pan_documents
@@ -84,7 +95,7 @@ msgstr ""
 #. module: pan_documents
 #. odoo-python
 #: code:addons/pan_documents/models/dms_file.py:0
-msgid "A file with the same name already exists in this directory."
+msgid "A file with the same name already exists in this directory: %s"
 msgstr ""
 
 #. module: pan_documents
@@ -172,6 +183,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pan_documents/static/src/js/files_in_folder.esm.js:0
 msgid "Choose a folder first."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_file.py:0
+msgid "Choose the folder of one customer, project or order: files go in there."
 msgstr ""
 
 #. module: pan_documents
@@ -698,6 +715,11 @@ msgid "This link ended on %s. Change that date to share it again."
 msgstr ""
 
 #. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form
+msgid "Unlock"
+msgstr ""
+
+#. module: pan_documents
 #. odoo-javascript
 #: code:addons/pan_documents/static/src/js/files_in_folder.esm.js:0
 msgid "Uploading..."
@@ -728,8 +750,20 @@ msgstr ""
 
 #. module: pan_documents
 #. odoo-python
+#: code:addons/pan_documents/models/dms_directory.py:0
+msgid "You cannot make a folder here: each customer, project or order has one."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
 #: code:addons/pan_documents/models/dms_file.py:0
 msgid "You do not have the right to add files to this folder."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_file.py:0
+msgid "You do not have the right to change this file."
 msgstr ""
 
 #. module: pan_documents
