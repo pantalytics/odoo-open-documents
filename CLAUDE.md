@@ -2,8 +2,7 @@
 
 Documents for Odoo 19 Community, the module `pan_documents`, on top of OCA's
 `dms`. One of the gap apps (odoo-mcp-pro-admin `docs/plans/gap-apps.md`):
-depend on the OCA, never copy it; read Odoo Enterprise if useful, never copy
-it (OEEL-1).
+depend on the OCA, never copy it.
 
 ## Checks
 
