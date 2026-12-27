@@ -4,6 +4,7 @@
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.fields import Command
 
 from .pan_documents_access import ROLES
 
@@ -79,7 +80,7 @@ class PanDocumentsShare(models.TransientModel):
             )
         values = {
             target._pan_share_field: target.id,
-            "access_ids": one.pan_access_ids.ids,
+            "access_ids": [Command.set(one.pan_access_ids.ids)],
             "internal_access": one.pan_internal_access,
             "link_access": link,
             "link_until": one.pan_link_until,

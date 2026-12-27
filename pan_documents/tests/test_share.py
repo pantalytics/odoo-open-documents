@@ -10,7 +10,7 @@ from freezegun import freeze_time
 from odoo import fields
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import Command
-from odoo.tests import HttpCase, new_test_user, tagged
+from odoo.tests import Form, HttpCase, new_test_user, tagged
 
 from .common import DocumentsCase
 
@@ -543,6 +543,23 @@ class TestShareDialog(ShareCase):
 
     def mails(self):
         return self.env["mail.mail"].sudo().search([], order="id")
+
+    def test_as_it_is_on_the_screen(self):
+        for target in (self.file, self.sub):
+            self.share(target, self.other, by=self.editor)
+            Wizard = self.env["pan.documents.share"].with_user(self.editor)
+            Wizard = Wizard.with_context(active_model=target._name, active_id=target.id)
+            with Form(Wizard) as dialog:
+                self.assertEqual(len(dialog.access_ids), 1)
+                dialog.partner_ids.add(self.portal.partner_id)
+            row = Command.update(target.pan_access_ids.id, {"role": "edit"})
+            dialog.record.access_ids = [row]
+            dialog.record.action_share()
+            rows = target.pan_access_ids
+            self.assertEqual(
+                {row.partner_id: row.role for row in rows},
+                {self.other.partner_id: "edit", self.portal.partner_id: "view"},
+            )
 
     def test_share_with_a_mail(self):
         before = self.mails()

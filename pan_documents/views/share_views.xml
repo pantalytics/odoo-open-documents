@@ -36,7 +36,7 @@
                     <field name="message" placeholder="Add a message" />
                 </group>
                 <field name="access_ids" nolabel="1" invisible="not access_ids">
-                    <list editable="bottom" create="0" delete="0" no_open="1">
+                    <list editable="bottom" create="0" link="0" unlink="0" delete="0" no_open="1">
                         <field name="partner_id" readonly="1" />
                         <field name="role" readonly="not parent.may_edit" />
                         <field name="expiration_date" />
@@ -52,6 +52,7 @@
                             name="internal_access"
                             placeholder="As the folder"
                             readonly="not may_open_to_all"
+                            invisible="not may_open_to_all and not internal_access"
                         />
                         <field name="link_access" />
                     </group>

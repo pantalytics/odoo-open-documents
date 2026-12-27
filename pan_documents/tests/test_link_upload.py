@@ -73,6 +73,16 @@ class TestUploadByLink(LinkUploadCase):
         self.send(self.secret, [("no.txt", b"s")], key)
         self.assertEqual(self.names(self.secret), ["Secret.txt"])
 
+    def test_with_two_companies_it_is_seen_in_the_folder(self):
+        self.env["res.company"].create({"name": "Second Company"})
+        self.assertFalse(self.top.pan_company_id)
+        key = self.general(self.top, link=True, upload=True)
+        done = self.send(self.top, [("seen.txt", b"s")], key)
+        self.assertIn("seen.txt</", done.text.replace("\n", "").replace(" ", ""))
+        self.top.pan_company_id = self.env.company
+        done = self.send(self.top, [("again.txt", b"s")], key)
+        self.assertIn("again.txt</", done.text.replace("\n", "").replace(" ", ""))
+
     def test_who_may_not(self):
         view = self.general(self.top, link=True)
         self.assertNotIn("o_pan_upload", self.url_open(self.path(self.top, view)).text)

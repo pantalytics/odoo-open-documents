@@ -121,8 +121,9 @@ class DmsDirectory(models.Model):
                     "content": base64.b64encode(content),
                     "pan_owner_id": right.owner.id,
                     "pan_partner_id": right.partner.id,
-                    "pan_company_id": folder.pan_company_id.id
-                    or right.owner.company_id.id,
+                    # As open as the folder: else who has the link does not
+                    # see in there what they just added.
+                    "pan_company_id": folder.pan_company_id.id,
                     "pan_by_link": True,
                 }
             )
