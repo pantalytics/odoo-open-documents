@@ -81,7 +81,7 @@ class TestAccount(AccountTestInvoicingCommon):
 
     def test_salesperson_sees_no_bill(self):
         if "sale.order" not in self.env:
-            self.skipTest("Sales is not installed")
+            self.skipTest("pan_documents: Sales is not installed")
         seller = self.new_user("seller", "sales_team.group_sale_salesman_all_leads")
         bill_file = self.file_of(self.attach(self.bill, "secret bill.pdf"))
         journal_file = self.file_of(self.attach(self.journal, "bank mandate.pdf"))

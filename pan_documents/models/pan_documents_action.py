@@ -136,13 +136,13 @@ class DmsDirectory(models.Model):
     )
 
     def _pan_actions(self):
-        """Of this folder and the folders above it."""
+        """Of this folder and the folders above it, its own first."""
         folder = self.sudo()
         actions = self.env["pan.documents.action"].sudo()
         while folder:
             actions |= folder.pan_action_ids
             folder = folder.parent_id
-        return actions.sorted(lambda a: (a.sequence, a.id))
+        return actions
 
 
 class DmsFile(models.Model):

@@ -208,6 +208,7 @@ class TestApps(AppsCase):
         app = self.App.with_user(manager).create(
             {"model_id": Model._get_id("res.partner.bank"), "enabled": True}
         )
+        self.assertTrue(app.read(["name", "model_id", "directory_id"])[0]["name"])
         account = self.env["res.partner.bank"].create(
             {"acc_number": "NL00TEST", "partner_id": self.vendor.id}
         )

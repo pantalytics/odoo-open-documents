@@ -7,12 +7,13 @@
     >
         <xpath expr="//button[hasclass('o_select_button')]" position="replace">
             <button
+                t-if="!env.isSmall"
                 class="btn btn-primary o_select_button"
                 t-att-disabled="state.resIds.length === 0"
                 t-on-click="() => this.select(state.resIds)"
             >Attach</button>
             <button
-                t-if="props.onLinked"
+                t-if="props.onLinked and !env.isSmall"
                 class="btn btn-secondary"
                 t-att-disabled="state.resIds.length === 0"
                 t-on-click="link"

@@ -220,8 +220,7 @@ class TestFileActions(DocumentsCase):
 
     def test_automation_when_a_file_arrives(self):
         """Odoo's own Automation Rules do this; nothing of ours is needed."""
-        if "base.automation" not in self.env:
-            self.skipTest("Automation Rules is not installed")
+        self.require("base.automation", "Automation Rules")
         tag = self.env["dms.tag"].create({"name": "New"})
         model = self.env["ir.model"]._get("dms.file")
         self.env["base.automation"].create(

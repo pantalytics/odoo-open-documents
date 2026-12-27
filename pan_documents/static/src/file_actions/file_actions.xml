@@ -14,9 +14,8 @@
                 />
             </t>
             <Dropdown>
-                <button type="button" class="btn btn-secondary" title="File Actions">
-                    <i class="fa fa-bolt" />
-                    <span class="ms-1">Files</span>
+                <button type="button" class="btn btn-secondary text-nowrap">
+                    <i class="fa fa-bolt me-1" />File Actions
                 </button>
                 <t t-set-slot="content">
                     <DropdownItem

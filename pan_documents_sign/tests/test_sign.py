@@ -70,7 +70,13 @@ class TestSign(TransactionCase):
         self.assertEqual(len(self.folder.file_ids), 2)
 
     def test_one_pdf(self):
-        text = self.file.copy({"name": "a.txt", "content": base64.b64encode(b"text")})
+        text = self.env["dms.file"].create(
+            {
+                "name": "a.txt",
+                "directory_id": self.folder.id,
+                "content": base64.b64encode(b"text"),
+            }
+        )
         with self.assertRaises(UserError):
             text.action_pan_request_signature()
         with self.assertRaises(UserError):

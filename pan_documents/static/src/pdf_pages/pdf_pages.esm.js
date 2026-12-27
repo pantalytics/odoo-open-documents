@@ -194,7 +194,7 @@ export class PanPdfPages extends Component {
                 plan,
                 this.state.originals,
             ]);
-            this.notification.add(_t("%s files made.", made.length), {type: "success"});
+            this.notification.add(_t("New files: %s", made.length), {type: "success"});
             this.props.close();
             await this.props.onDone();
         } finally {

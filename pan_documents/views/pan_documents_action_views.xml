@@ -15,19 +15,15 @@
                     invisible="not id"
                 />
             </header>
-            <group name="permissions" position="before">
-                <group name="pan_actions">
-                    <group>
-                        <field
-                            name="pan_action_ids"
-                            string="Actions on Files"
-                            widget="many2many_tags"
-                            options="{'no_create': True}"
-                            groups="dms.group_dms_manager"
-                        />
-                    </group>
-                </group>
-            </group>
+            <xpath expr="//field[@name='tag_ids']" position="after">
+                <field
+                    name="pan_action_ids"
+                    string="Actions on Files"
+                    widget="many2many_tags"
+                    options="{'no_create': True}"
+                    groups="dms.group_dms_manager"
+                />
+            </xpath>
         </field>
     </record>
 

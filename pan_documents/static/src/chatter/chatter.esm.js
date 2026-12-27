@@ -25,6 +25,12 @@ export class PanChooseFiles extends SelectCreateDialog {
         noCreate: true,
     };
 
+    setup() {
+        super.setup();
+        // What somebody just put in Documents is what they look for.
+        this.baseViewProps.orderBy = [{name: "write_date", asc: false}];
+    }
+
     link() {
         this.executeOnceAndClose(() => this.props.onLinked(this.state.resIds));
     }
@@ -107,36 +113,50 @@ function insertLinks(owner, links) {
     }
 }
 
+const isShown = ({owner}) =>
+    session.pan_documents_user &&
+    owner.allowUpload &&
+    !owner.env.inFrontendPortalChatter;
+
+function chooseFiles({composer: reactive, owner}, what) {
+    const composer = toRaw(reactive);
+    const orm = owner.env.services.orm;
+    const store = owner.env.services["mail.store"];
+    const attach = async (ids) => {
+        const thread = composer.targetThread;
+        const made = await orm.call("dms.file", "pan_attach", [
+            ids,
+            thread.model,
+            thread.id,
+            true,
+        ]);
+        store.insert(made.store_data);
+        for (const id of made.ids) {
+            composer.attachments.push(store["ir.attachment"].get(id));
+        }
+    };
+    const link = async (ids) =>
+        insertLinks(owner, await orm.call("dms.file", "pan_links", [ids]));
+    owner.env.services.dialog.add(PanChooseFiles, {
+        title: what === "link" ? _t("Insert Link") : _t("Add from Documents"),
+        onSelected: what === "link" ? link : attach,
+        onLinked: link,
+    });
+}
+
 registerComposerAction("pan-documents", {
-    condition: ({owner}) =>
-        session.pan_documents_user &&
-        owner.allowUpload &&
-        !owner.env.inFrontendPortalChatter,
+    condition: isShown,
     icon: "fa fa-folder-open",
     name: _t("Add from Documents"),
-    onSelected: ({composer: reactive, owner}) => {
-        const composer = toRaw(reactive);
-        const orm = owner.env.services.orm;
-        const store = owner.env.services["mail.store"];
-        owner.env.services.dialog.add(PanChooseFiles, {
-            title: _t("Add from Documents"),
-            onSelected: async (ids) => {
-                const thread = composer.targetThread;
-                const made = await orm.call("dms.file", "pan_attach", [
-                    ids,
-                    thread.model,
-                    thread.id,
-                    true,
-                ]);
-                store.insert(made.store_data);
-                for (const id of made.ids) {
-                    composer.attachments.push(store["ir.attachment"].get(id));
-                }
-            },
-            onLinked: async (ids) => {
-                insertLinks(owner, await orm.call("dms.file", "pan_links", [ids]));
-            },
-        });
-    },
+    onSelected: (action) => chooseFiles(action, "attach"),
     sequence: 25,
+});
+
+// On a phone a tap in the window chooses the file, so the choice comes before.
+registerComposerAction("pan-documents-link", {
+    condition: (action) => isShown(action) && action.owner.ui.isSmall,
+    icon: "fa fa-link",
+    name: _t("Link from Documents"),
+    onSelected: (action) => chooseFiles(action, "link"),
+    sequence: 26,
 });

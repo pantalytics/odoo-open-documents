@@ -6,9 +6,12 @@
         width: calc(50% - 0.5rem);
     }
 
+    // Five in a row, also on a phone.
     .btn {
-        padding-left: 0.3rem;
-        padding-right: 0.3rem;
+        flex: 1 1 0;
+        min-width: 0;
+        padding-left: 0;
+        padding-right: 0;
     }
 }
 

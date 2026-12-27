@@ -62,12 +62,9 @@ class DmsFile(models.Model):
         """The files of records that have no folder of their own, by the access
         to those records."""
         Rule = self.env["ir.rule"]
-        self.sudo().flush_model(["pan_of_model"])
-        self.env.cr.execute(
-            "SELECT DISTINCT pan_of_model FROM dms_file WHERE pan_of_model IS NOT NULL"
-        )
         found = []
-        for (model,) in self.env.cr.fetchall():
+        known = self.env["pan.documents.app"]._pan_known().values()
+        for model in {model for spec in known for model in spec.get("into", ())}:
             Model = self.env.get(model)
             if Model is None or not Model.has_access(operation):
                 continue
