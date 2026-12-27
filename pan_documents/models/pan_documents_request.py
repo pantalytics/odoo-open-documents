@@ -99,16 +99,25 @@ class PanDocumentsRequest(models.Model):
     access_token = fields.Char(copy=False, groups=fields.NO_ACCESS)
 
     @api.model
+    def _pan_record_models(self):
+        """The models whose records keep their files in a folder of their own.
+        Not those whose files are in the folder of another: a bill, a variant."""
+        on = self.env["pan.documents.app"]._pan_on()
+        own = {model for model in RECORD_FOLDERS if model in self.env}
+        own |= {model for model, (_app, field, _f) in on["take"].items() if not field}
+        return own - on["off"]
+
+    @api.model
     def _selection_record_ref(self):
-        models_ = (
-            self.env["ir.model"].sudo().search([("model", "in", list(RECORD_FOLDERS))])
-        )
+        models_ = self.env["ir.model"].sudo()
+        models_ = models_.search([("model", "in", list(self._pan_record_models()))])
         return [(model.model, model.name) for model in models_]
 
     @api.depends("res_model", "res_id")
     def _compute_record_ref(self):
+        models_ = self._pan_record_models()
         for one in self:
-            known = one.res_model in RECORD_FOLDERS and one.res_model in self.env
+            known = one.res_model in models_
             one.record_ref = (
                 f"{one.res_model},{one.res_id}" if known and one.res_id else False
             )
@@ -155,9 +164,10 @@ class PanDocumentsRequest(models.Model):
     def _pan_check_place(self):
         """Where the file goes: a folder one can open, or the one of a record one
         may change."""
+        models_ = self._pan_record_models()
         for one in self:
             if one.res_model or one.res_id:
-                if one.res_model not in RECORD_FOLDERS or not one.res_id:
+                if one.res_model not in models_ or not one.res_id:
                     raise UserError(
                         self.env._("Documents has no folder for this record.")
                     )
@@ -233,9 +243,11 @@ class PanDocumentsRequest(models.Model):
         if one.res_model not in self.env:
             return self.env["dms.directory"].sudo()
         record = self.env[one.res_model].sudo().browse(one.res_id).exists()
-        Setup = self.env["pan.documents.setup"]
         if not record:
             return self.env["dms.directory"].sudo()
+        if one.res_model not in RECORD_FOLDERS:
+            return self.env["pan.documents.app"].sudo()._pan_folders(record)[:1]
+        Setup = self.env["pan.documents.setup"]
         return Setup._pan_folders_for(record, force=True)[:1]
 
     def _pan_make_place(self):
@@ -523,15 +535,25 @@ class DmsFile(models.Model):
         return res
 
 
+class IrHttp(models.AbstractModel):
+    _inherit = "ir.http"
+
+    def session_info(self):
+        info = super().session_info()
+        if self.env.user.has_group("dms.group_dms_user"):
+            models_ = self.env["pan.documents.request"]._pan_record_models()
+            info["pan_documents_request_models"] = sorted(models_)
+        return info
+
+
 class IrActionsActions(models.Model):
     _inherit = "ir.actions.actions"
 
     def get_bindings(self, model_name):
         """Request Document in the Action menu of what has a folder."""
         result = super().get_bindings(model_name)
-        if model_name in RECORD_FOLDERS and self.env.user.has_group(
-            "dms.group_dms_user"
-        ):
+        models_ = self.env["pan.documents.request"]._pan_record_models()
+        if model_name in models_ and self.env.user.has_group("dms.group_dms_user"):
             action = self.env.ref(
                 "pan_documents.action_request_for_record", raise_if_not_found=False
             )

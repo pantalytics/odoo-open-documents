@@ -281,6 +281,38 @@ class TestRequests(ShareCase, HttpCase):
         self.assertIn("was received", self.send(self.url(again)).text)
         self.assertEqual(again.file_id.directory_id, self.folder_of(twin))
 
+    def test_for_a_record_of_another_app(self):
+        """A product, when Products keeps its files here. Not a variant: that has
+        no folder of its own."""
+        if "product.template" not in self.env:
+            self.skipTest("pan_documents: Products is not installed")
+        App = self.env["pan.documents.app"]
+        self.editor.group_ids += self.env.ref("product.group_product_manager")
+        product = self.env["product.template"].create({"name": "Chair"})
+        values = {
+            "directory_id": False,
+            "res_model": "product.template",
+            "res_id": product.id,
+        }
+        app = App.search([("model", "=", "product.template")])
+        app.enabled = False
+        with self.assertRaises(UserError):
+            self.ask(**values)
+        app.enabled = True
+        one = self.ask(**values)
+        self.assertEqual(one.record_ref, product)
+        self.assertIn("was received", self.send(self.url(one)).text)
+        attachment = self.env["ir.attachment"].search(
+            [("res_model", "=", "product.template"), ("res_id", "=", product.id)]
+        )
+        self.assertEqual(attachment.raw, b"%PDF-1.4 x")
+        self.assertEqual(one.file_id.attachment_id, attachment)
+        self.assertEqual(one.file_id.directory_id.res_id, product.id)
+        self.assertEqual(self.File.search_count([("name", "=", "Contract.PDF")]), 1)
+        variant = product.product_variant_id
+        with self.assertRaises(UserError):
+            self.ask(directory_id=False, res_model=variant._name, res_id=variant.id)
+
     def test_a_record_that_is_gone(self):
         self.editor.group_ids += self.env.ref("base.group_partner_manager")
         partner = self.company()

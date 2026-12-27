@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <record id="view_dms_directory_form_actions" model="ir.ui.view">
+        <field name="name">dms.directory.form.actions</field>
+        <field name="model">dms.directory</field>
+        <field name="inherit_id" ref="dms.view_dms_directory_form" />
+        <field name="arch" type="xml">
+            <header position="inside">
+                <button
+                    name="action_pan_download_zip"
+                    type="object"
+                    string="Download as Zip"
+                    invisible="not id"
+                />
+            </header>
+            <xpath expr="//field[@name='tag_ids']" position="after">
+                <field
+                    name="pan_action_ids"
+                    string="Actions on Files"
+                    widget="many2many_tags"
+                    options="{'no_create': True}"
+                    groups="dms.group_dms_manager"
+                />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_dms_file_form_actions" model="ir.ui.view">
+        <field name="name">dms.file.form.actions</field>
+        <field name="model">dms.file</field>
+        <field name="inherit_id" ref="dms.view_dms_file_form" />
+        <field name="arch" type="xml">
+            <header position="inside">
+                <widget name="pan_file_actions" />
+            </header>
+        </field>
+    </record>
+
+    <template id="portal_my_dms_zip" inherit_id="dms.portal_my_dms">
+        <xpath expr="//t[@t-call='portal.portal_searchbar']" position="after">
+            <div
+                t-if="dms_directory and (dms_files or dms_directories)"
+                class="d-flex justify-content-end mb-2"
+            >
+                <a
+                    class="btn btn-secondary"
+                    t-attf-href="/my/dms/directory/{{dms_directory.id}}/zip{{'?access_token=' + access_token if access_token else ''}}"
+                >
+                    <i class="fa fa-download" /> Download All
+                </a>
+            </div>
+        </xpath>
+    </template>
+</odoo>

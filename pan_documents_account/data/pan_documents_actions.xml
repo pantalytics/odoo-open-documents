@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo noupdate="1">
+    <record id="action_create_bill" model="ir.actions.server">
+        <field name="name">Create Vendor Bill</field>
+        <field name="model_id" ref="dms.model_dms_file" />
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_invoice')])]" />
+        <field name="state">code</field>
+        <field name="code">action = records.action_pan_create_move("in_invoice")</field>
+    </record>
+    <record id="action_create_vendor_refund" model="ir.actions.server">
+        <field name="name">Create Vendor Credit Note</field>
+        <field name="model_id" ref="dms.model_dms_file" />
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_invoice')])]" />
+        <field name="state">code</field>
+        <field name="code">action = records.action_pan_create_move("in_refund")</field>
+    </record>
+    <record id="action_create_invoice" model="ir.actions.server">
+        <field name="name">Create Customer Invoice</field>
+        <field name="model_id" ref="dms.model_dms_file" />
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_invoice')])]" />
+        <field name="state">code</field>
+        <field name="code">action = records.action_pan_create_move("out_invoice")</field>
+    </record>
+    <record id="action_create_refund" model="ir.actions.server">
+        <field name="name">Create Customer Credit Note</field>
+        <field name="model_id" ref="dms.model_dms_file" />
+        <field name="group_ids" eval="[(6, 0, [ref('account.group_account_invoice')])]" />
+        <field name="state">code</field>
+        <field name="code">action = records.action_pan_create_move("out_refund")</field>
+    </record>
+</odoo>

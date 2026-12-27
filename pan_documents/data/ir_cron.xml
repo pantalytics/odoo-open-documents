@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo noupdate="1">
+    <record id="cron_bring_earlier" model="ir.cron">
+        <field name="name">Documents: bring in earlier files</field>
+        <field name="model_id" ref="model_pan_documents_app" />
+        <field name="state">code</field>
+        <field name="code">model._pan_cron_bring_earlier()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+</odoo>

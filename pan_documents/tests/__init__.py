@@ -17,7 +17,12 @@ from . import test_record_folders
 from . import test_requests
 from . import test_setup
 from . import test_share
+from . import test_share_zip
 from . import test_storage_provider
 from . import test_two_at_once
 from . import test_uninstall
 from . import test_who_decides
+from . import test_apps
+from . import test_file_actions
+from . import test_pdf
+from . import test_zip

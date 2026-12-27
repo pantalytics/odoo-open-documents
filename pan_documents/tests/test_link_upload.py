@@ -79,7 +79,8 @@ class TestUploadByLink(LinkUploadCase):
         key = self.general(self.top, link=True, upload=True)
         done = self.send(self.top, [("seen.txt", b"s")], key)
         self.assertIn("seen.txt</", done.text.replace("\n", "").replace(" ", ""))
-        self.top.pan_company_id = self.env.company
+        self.top.pan_company_id = self.env.company  # ends the link
+        key = self.general(self.top, link=True, upload=True)
         done = self.send(self.top, [("again.txt", b"s")], key)
         self.assertIn("again.txt</", done.text.replace("\n", "").replace(" ", ""))
 

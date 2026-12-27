@@ -6,12 +6,13 @@ from odoo import http
 from odoo.fields import Domain
 from odoo.http import request
 
+from .download import PanDocumentsDownload
 from .portal import PanDocumentsPortal
 
 SHARED_MODELS = ("dms.directory", "dms.file")
 
 
-class PanDocumentsShare(PanDocumentsPortal):
+class PanDocumentsShare(PanDocumentsPortal, PanDocumentsDownload):
     # -- what is shared with me --------------------------------------------
 
     def _pan_shared_files(self):
@@ -107,6 +108,14 @@ class PanDocumentsShare(PanDocumentsPortal):
             return self._pan_password_page(access_token)
         return super().portal_my_dms_file_download(
             dms_file_id, access_token=access_token, **kw
+        )
+
+    @http.route()
+    def portal_my_dms_directory_zip(self, dms_directory_id, access_token=None, **kw):
+        if self._pan_locked_link(access_token):
+            return self._pan_password_page(access_token)
+        return super().portal_my_dms_directory_zip(
+            dms_directory_id, access_token=access_token, **kw
         )
 
     @http.route(

@@ -660,13 +660,17 @@ class DmsFile(models.Model):
         domain = Domain(super()._get_domain_by_access_groups(operation))
         folders = self._pan_folders_for_colleagues(operation)
         if folders is not None:
-            domain |= Domain("directory_id", "in", folders)
+            domain |= Domain("directory_id", "in", folders) & Domain(
+                "pan_of_model", "=", False
+            )
             domain |= self._pan_domain_colleagues(operation)
         folders = self._pan_folders_shared(operation)
         if folders is not None:
             # An archived one is closed for who only has it by a share.
-            domain |= Domain("directory_id", "in", folders) & Domain(
-                "active", "=", True
+            domain |= (
+                Domain("directory_id", "in", folders)
+                & Domain("active", "=", True)
+                & Domain("pan_of_model", "=", False)
             )
         return domain
 
@@ -675,7 +679,16 @@ class DmsFile(models.Model):
         """The files that are open to every colleague themselves."""
         if operation not in ("read", "write") or not self.env.user._is_internal():
             return Domain.FALSE
-        return Domain("pan_internal_access", "in", ROLES_FOR[operation]) & Domain(
+        return (
+            Domain("pan_internal_access", "in", ROLES_FOR[operation])
+            & self._pan_domain_not_of_record()
+        )
+
+    @api.model
+    def _pan_domain_not_of_record(self):
+        """A share never opens what follows a record: a file in the folder of one,
+        or the file of a bill."""
+        return Domain("pan_of_model", "=", False) & Domain(
             "directory_id.storage_id_inherit_access_from_parent_record", "!=", True
         )
 
@@ -688,9 +701,7 @@ class DmsFile(models.Model):
             Domain("id", "in", SQL("(%s)", self._pan_rows_sql("file_id", operation)))
             & Domain("active", "=", True)
             & Domain("pan_company_id", "in", [False, *self.env.companies.ids])
-            & Domain(
-                "directory_id.storage_id_inherit_access_from_parent_record", "!=", True
-            )
+            & self._pan_domain_not_of_record()
         )
 
     @api.model
@@ -730,6 +741,9 @@ class DmsFile(models.Model):
 
     def _pan_opened_by(self):
         return self.sudo().directory_id._pan_opened_by()
+
+    def _pan_of_record(self):
+        return super()._pan_of_record() or bool(self.sudo().pan_of_model)
 
     def check_access_token(self, access_token=False):
         if super().check_access_token(access_token):
