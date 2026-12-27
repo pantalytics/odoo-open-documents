@@ -253,6 +253,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | I09 | user | Works in another language than Dutch | English where dms has none | ✗ Dutch only |
 | I10 | admin | Installs or upgrades, looks at the home screen | Documents has our icon of now, also where an older one of ours was; one they chose or uploaded stays | unit, menu_icon |
 | I11 | admin | Uninstalls Sales and Project, and installs them again | The folders of the records that are gone go too; new projects and orders get theirs | unit, record_folders; by hand on 2026-12-24 |
+| I14 | user | Uploads sixty files after an update with five thousand files in it | As fast as before the update | unit, setup; by hand on 2026-12-27 |
 | I13 | admin | Updates from 1.10.0 with files made from public attachments | Their content is closed for who has no login | by hand on 2026-12-27 |
 | I12 | admin | Updates from 1.9.1 with a customer folder that has an address in its name | The folder gets the name of the customer | by hand on 2026-12-24 |
 

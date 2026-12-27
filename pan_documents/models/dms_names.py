@@ -140,6 +140,13 @@ class DmsDirectory(models.Model):
                 folder.display_name = f"[{code}] {folder.name}" if code else folder.name
         return res
 
+    @api.model
+    def fields_get(self, allfields=None, attributes=None):
+        res = super().fields_get(allfields, attributes)
+        if "groupable" in res.get("complete_name", {}):
+            res["complete_name"]["groupable"] = False  # see _pan_no_path
+        return res
+
     def _pan_no_path(self, spec):
         """The stored path names folders one cannot open: not to group or list by."""
         if spec.split(":")[0] == "complete_name" and not self.env.su:

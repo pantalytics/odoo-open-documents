@@ -13,6 +13,8 @@ import logging
 
 from odoo.addons.dms.tools.file import unique_name
 from odoo.fields import Command
+from odoo.tools import SQL
+from odoo.tools.sql import table_exists
 
 from . import hooks_files, own_texts
 from .models.dms_file import numbered_name
@@ -35,6 +37,24 @@ SHARED = """
     JOIN dms_storage s ON s.id = d.storage_id AND s.company_id IS NULL
      AND NOT coalesce(s.inherit_access_from_parent_record, false)
 """
+
+
+ANALYZED = (
+    "dms_directory",
+    "dms_file",
+    "dms_storage",
+    "dms_access_group",
+    "pan_dms_file_access_group_rel",
+)
+
+
+def give_statistics(cr):
+    """PostgreSQL guesses at a table it has never counted, and its own maintenance
+    skips one that stays nearly empty, such as that of *Only for*. With five thousand
+    files that guess made each upload three times as slow (2026-12-27)."""
+    for table in ANALYZED:
+        if table_exists(cr, table):
+            cr.execute(SQL("ANALYZE %s", SQL.identifier(table)))
 
 
 def give_company(cr):
@@ -104,6 +124,7 @@ def post_init_hook(env):
     `_register_hook`), so an app installed later (Sales, Project) gets its
     folder and its Documents button then.
     """
+    give_statistics(env.cr)
     setup = env["pan.documents.setup"].sudo()
     params = env["ir.config_parameter"].sudo()
     kept = json.loads(params.get_param(KEPT) or "{}")

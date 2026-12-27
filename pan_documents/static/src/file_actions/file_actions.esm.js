@@ -98,10 +98,15 @@ export class PanFileActions extends Component {
     }
 
     onPdf() {
-        this.dialog.add(PanPdfPages, {
-            ids: this.props.ids,
-            onDone: () => this.done(),
-        });
+        if (this.state.busy) {
+            return;
+        }
+        this.state.busy = true;
+        this.dialog.add(
+            PanPdfPages,
+            {ids: this.props.ids, onDone: () => this.done()},
+            {onClose: () => (this.state.busy = false)}
+        );
     }
 }
 

@@ -128,6 +128,9 @@ class TestClosedNames(ShareCase):
         )
         self.assertNotIn(name, todo.res_name)
         folders = self.env["dms.directory"].with_user(self.other)
+        self.assertFalse(
+            folders.fields_get(["complete_name"])["complete_name"]["groupable"]
+        )
         for groups, totals in (
             (["complete_name"], ["__count"]),
             ([], ["complete_name:max"]),
