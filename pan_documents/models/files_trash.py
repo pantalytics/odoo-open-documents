@@ -349,7 +349,8 @@ class DmsDirectory(models.Model):
             siblings = [("parent_id", "=", folder.parent_id.id)]
             if folder.is_root_directory:
                 siblings.append(("storage_id", "=", folder.storage_id.id))
-            names = folder.search(siblings).mapped("name")
+            there = folder.with_context(active_test=True)
+            names = there.search(siblings).mapped("name")
             folder.write(
                 dict(NOT_TRASHED, active=True, name=unique_name(folder.name, names))
             )

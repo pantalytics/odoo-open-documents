@@ -76,6 +76,8 @@ def _close_trash(env):
         names = Directory.search(siblings).mapped("name")
         values = {
             "active": True,
+            "pan_trash_date": False,
+            "pan_trashed_with_id": False,
             "name": unique_name(folder.name, names),
             "inherit_group_ids": False,
             "group_ids": [Command.set(managers.ids)],

@@ -28,6 +28,7 @@ class TestFilesUninstall(FilesCase):
         folder = self.make_folder()
         below = self.make_folder("Below", folder)
         inside = self.make_file(below)
+        inside.content = base64.b64encode(b"inside 2")
         kept, gone = self.make_folder("Kept"), None
         one = self.make_file(kept)
         gone = self.make_file(kept, "gone.txt")
@@ -61,6 +62,7 @@ class TestFilesUninstall(FilesCase):
         post_init_hook(self.env)
         self.assertEqual(self.text(one.pan_version_ids), b"one")
         self.assertEqual(self.text(offer.pan_version_ids), b"offer")
+        self.assertEqual(self.text(inside.pan_version_ids), b"one")
         self.assertFalse(kept.child_directory_ids | earlier.exists())
         self.assertFalse(folder.active or below.active or inside.active)
         self.assertTrue(gone.pan_trash_date and inside.pan_trash_date)
