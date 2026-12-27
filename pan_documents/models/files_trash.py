@@ -65,12 +65,13 @@ class DmsSecurityMixin(models.AbstractModel):
             one.pan_can_trash = one._origin in allowed
 
     def _pan_may_trash(self):
-        """Who may delete it, and who added it themselves and may change it."""
+        """Who may delete it, and who added it themselves and may change it. Not
+        by a share in person: that does not open the trash to restore it."""
         allowed = self._filtered_access("unlink")
         own = (self - allowed).filtered(
             lambda one: one.sudo().create_uid == self.env.user
         )
-        return allowed | own._filtered_access("write")
+        return allowed | own._filtered_access("write")._pan_own("write")
 
     def _pan_check_may_trash(self):
         refused = self - self._pan_may_trash()

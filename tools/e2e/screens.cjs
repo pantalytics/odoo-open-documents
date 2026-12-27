@@ -196,8 +196,11 @@ const file = (name, text) => ({name, mimeType: "text/plain", buffer: Buffer.from
     await check("S18", "Documents on a customer, upload there: it is an attachment of the customer", async () => {
         await ui.go(`contacts/${customer}`);
         const more = page.locator(".o-form-buttonbox .o_button_more");
-        if (!(await page.locator("button[name=action_pan_documents]:visible").count())) await more.click();
-        await page.locator("button[name=action_pan_documents]:visible").click();
+        const documents = page.locator("button[name=action_pan_documents]:visible");
+        // The form comes in later than its address; then the button is there or under More.
+        await documents.or(more).first().waitFor();
+        if (!(await documents.count())) await more.click();
+        await documents.click();
         await ui.settle(800);
         await button([file("offer.txt", "x"), file("offer.txt", "y")]);
         await ui.shot("S18");
@@ -232,7 +235,7 @@ const file = (name, text) => ({name, mimeType: "text/plain", buffer: Buffer.from
         await page.locator(".o_switch_view.o_list").click();
         await ui.settle();
         await page.locator(".o_data_row", {hasText: "d1.txt"}).locator("input[type=checkbox]").click();
-        await page.locator(".o_cp_action_menus .dropdown-toggle, .o_control_panel button", {hasText: "Actions"}).first().click();
+        await page.locator(".o_cp_action_menus .dropdown-toggle, .o_control_panel button", {hasText: /^\s*Actions\s*$/}).first().click();
         await page.locator(".o-dropdown--menu .o_menu_item, .o-dropdown--menu .dropdown-item", {hasText: /^\s*Move\s*$/}).click();
         await page.waitForSelector(".modal");
         await page.locator(".modal .o_field_widget[name=directory_id] input").fill(`Other ${RUN}`);
@@ -280,6 +283,15 @@ const file = (name, text) => ({name, mimeType: "text/plain", buffer: Buffer.from
         await boss.go(`action-dms.action_dms_file/${id}`);
         await boss.page.locator(".o_cp_action_menus button").first().click();
         await boss.page.locator(".o-dropdown--menu .dropdown-item, .o-dropdown--menu .o_menu_item", {hasText: /^\s*Share\s*$/}).click();
+        await boss.page.waitForSelector(".modal .o_field_widget[name=link_access]");
+        const access = boss.page.locator(".modal .o_field_widget[name=link_access]");
+        if (await access.locator("select").count()) {
+            await access.locator("select").selectOption({label: "Viewer"});
+        } else {
+            await access.locator("input").click();
+            await boss.page.locator(".o_select_menu_item", {hasText: "Viewer"}).first().click();
+        }
+        await boss.page.locator(".modal footer button:visible", {hasText: /^\s*Save\s*$/}).click();
         await boss.page.waitForSelector(".modal .o_field_widget[name=share_link]");
         await boss.shot("S22a");
         await boss.page.keyboard.press("Escape");

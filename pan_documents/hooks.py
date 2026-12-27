@@ -149,6 +149,7 @@ def uninstall_hook(env):
     }
     params = env["ir.config_parameter"]
     params.set_param(KEPT_APPS, json.dumps(env["pan.documents.app"]._pan_keep_apps()))
+    _end_requests(env)
     _end_links(env)
     kept.update(hooks_files.before(env))
     twins = _split_companies(env)
@@ -164,12 +165,23 @@ def uninstall_hook(env):
     env["ir.config_parameter"].set_param(KEPT, json.dumps(kept))
 
 
+def _end_requests(env):
+    """The places of files that did not come: nobody can send them any more."""
+    for one in env["pan.documents.request"].search([("state", "=", "open")]):
+        one._pan_close("cancelled")
+
+
 def _end_links(env):
     """Every link, also of what is archived. What a link leaves closed is
-    decided by this module."""
+    decided by this module. What was shared with somebody in person, or with
+    every colleague, closes too: only this module knows of it."""
+    env["pan.documents.access"].search([]).unlink()
     for model in ("dms.directory", "dms.file"):
         shared = env[model].with_context(active_test=False, pan_provider_echo=True)
         shared.search([("access_token", "!=", False)]).access_token = False
+        shared.search(
+            [("pan_internal_access", "!=", False)]
+        ).pan_internal_access = False
 
 
 def _move(files, folder):

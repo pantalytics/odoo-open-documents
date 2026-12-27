@@ -17,7 +17,6 @@ from odoo.exceptions import AccessError
 from odoo.fields import Domain
 from odoo.tools import format_date
 
-from .languages import office
 from .pan_documents_fields import DEFAULTS_CHECKED, X2MANY
 
 # Made together with a new folder, such as the files of a folder that is copied.
@@ -52,7 +51,8 @@ class DmsSecurityMixin(models.AbstractModel):
 
     def action_pan_stop_sharing(self):
         """The link stops working. Sharing again makes another one."""
-        self.write({"access_token": False, "pan_link_until": False})
+        self.check_access("write")
+        self._pan_end_link()
 
     def _pan_audience(self):
         """(ids of the people who can open it, companies it is for, whether its
@@ -74,22 +74,21 @@ class DmsSecurityMixin(models.AbstractModel):
         )
 
     def _pan_with_link(self):
-        """What has a link here: these, and for a folder all that is in it."""
-        return [self.sudo().filtered("access_token")]
+        """What is shared here: these, and for a folder all that is in it."""
+        return [self.sudo().filtered(lambda one: one._pan_is_shared())]
 
     @contextmanager
     def _pan_ends_links(self, changes=True):
-        """A link ends when its file or folder closes for someone meanwhile."""
+        """A link ends when its file or folder closes for someone meanwhile, and
+        so does sharing with a person."""
         shared = self._pan_with_link() if changes else []
         before = {one: one._pan_audience() for records in shared for one in records}
         yield
         for one, audience in before.items():
-            if one.exists().access_token and self._pan_closed_further(
-                audience, one._pan_audience()
-            ):
-                one.write({"access_token": False, "pan_link_until": False})
-                text = office(self.env)._("Link ended: access changed.")
-                one._message_log(body=text)
+            if not one.exists() or not one._pan_is_shared():
+                continue  # what is in a folder that moved comes by here itself
+            if self._pan_closed_further(audience, one._pan_audience()):
+                one._pan_end_sharing()
 
     def _pan_warn_ended_link(self):
         for one in self.filtered(lambda one: not one._pan_link_runs()):

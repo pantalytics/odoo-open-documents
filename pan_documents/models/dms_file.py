@@ -262,7 +262,7 @@ class DmsFile(models.Model):
         if folder.storage_id.pan_role == "records":
             return False
         if dms_file.access_token and consteq(dms_file.access_token, access_token):
-            return dms_file._pan_link_runs()
+            return dms_file._pan_link_answers()
         token_folder = folder._pan_of_link(access_token)
         return (
             bool(token_folder)

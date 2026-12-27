@@ -105,15 +105,20 @@ class TestFollows(DocumentsCase):
             made = Model.with_context(**context).create(self.new(model, "made"))
             for name in values:
                 if name not in ("complete_name", "parent_path"):
-                    self.assertEqual(made[name], plain[name], (model, name))
-            self.assertFalse(made.access_token)
+                    self.assertEqual(
+                        made.sudo()[name], plain.sudo()[name], (model, name)
+                    )
+            self.assertFalse(made.sudo().access_token)
 
     def test_the_same_value_is_no_change(self):
         for record in (self.top, self.file):
             record.write(
                 {
-                    name: record._fields[name].convert_to_write(record[name], record)
+                    name: record._fields[name].convert_to_write(
+                        record.sudo()[name], record
+                    )
                     for name in self.values[record._name]
+                    if record._has_field_access(record._fields[name], "write")
                 }
             )
 

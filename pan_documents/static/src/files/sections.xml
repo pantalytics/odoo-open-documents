@@ -4,7 +4,7 @@
         <xpath expr="//Dropdown" position="attributes">
             <attribute name="t-foreach">panOtherSections</attribute>
         </xpath>
-        <xpath expr="//Dropdown" position="before">
+        <xpath expr="//Dropdown" position="after">
             <t t-if="panSection">
                 <button
                     t-foreach="[...panSection.values.values()].filter((value) => value.id)"

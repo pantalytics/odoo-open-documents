@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <record id="view_pan_documents_share_form" model="ir.ui.view">
+        <field name="name">pan.documents.share.form</field>
+        <field name="model">pan.documents.share</field>
+        <field name="arch" type="xml">
+            <form string="Share">
+                <field name="directory_id" invisible="1" />
+                <field name="file_id" invisible="1" />
+                <field name="may_edit" invisible="1" />
+                <field name="may_open_to_all" invisible="1" />
+                <group>
+                    <group>
+                        <field
+                            name="partner_ids"
+                            widget="many2many_tags_email"
+                            placeholder="Add people"
+                            context="{'show_email': True, 'form_view_ref': 'base.view_partner_simple_form'}"
+                        />
+                        <field
+                            name="role"
+                            widget="radio"
+                            options="{'horizontal': True}"
+                            invisible="not partner_ids"
+                            readonly="not may_edit"
+                        />
+                    </group>
+                    <group invisible="not partner_ids">
+                        <field name="expiration_date" placeholder="No end date" />
+                        <field name="notify" />
+                    </group>
+                </group>
+                <group invisible="not partner_ids or not notify">
+                    <field name="message" placeholder="Add a message" />
+                </group>
+                <field
+                    name="access_ids"
+                    nolabel="1"
+                    invisible="not access_ids"
+                    options="{'link': False, 'unlink': False}"
+                >
+                    <list editable="bottom" create="0" delete="0" no_open="1">
+                        <field name="partner_id" readonly="1" />
+                        <field name="role" readonly="not parent.may_edit" width="80px" />
+                        <field name="expiration_date" width="100px" options="{'show_time': false}" />
+                        <field name="last_access_date" optional="hide" />
+                        <field name="shared_by_id" widget="many2one_avatar_user" optional="hide" />
+                        <button name="action_pan_send" type="object" icon="fa-envelope" title="Send Email" />
+                        <button name="action_pan_remove" type="object" icon="fa-trash" title="Remove" />
+                    </list>
+                </field>
+                <group string="General Access">
+                    <group>
+                        <field
+                            name="internal_access"
+                            placeholder="As the folder"
+                            readonly="not may_open_to_all"
+                            invisible="not may_open_to_all and not internal_access"
+                        />
+                        <field name="link_access" />
+                    </group>
+                    <group invisible="link_access == 'none'">
+                        <field name="link_until" placeholder="No end date" />
+                        <field name="has_password" />
+                        <field
+                            name="link_password"
+                            password="True"
+                            autocomplete="new-password"
+                            invisible="not has_password"
+                        />
+                    </group>
+                </group>
+                <group invisible="not share_link or link_access == 'none'">
+                    <field name="share_link" widget="CopyClipboardChar" />
+                </group>
+                <footer>
+                    <button
+                        name="action_share"
+                        type="object"
+                        string="Share"
+                        class="btn-primary"
+                        data-hotkey="q"
+                        invisible="not partner_ids"
+                    />
+                    <button
+                        name="action_share"
+                        type="object"
+                        string="Save"
+                        class="btn-primary"
+                        data-hotkey="q"
+                        invisible="partner_ids"
+                    />
+                    <button string="Discard" class="btn-secondary" special="cancel" data-hotkey="x" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_share_dms_file" model="ir.actions.act_window">
+        <field name="name">Share</field>
+        <field name="res_model">pan.documents.share</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="dms.model_dms_file" />
+        <field name="binding_view_types">form</field>
+        <field name="group_ids" eval="[(4, ref('dms.group_dms_user'))]" />
+    </record>
+    <record id="action_share_dms_directory" model="ir.actions.act_window">
+        <field name="name">Share</field>
+        <field name="res_model">pan.documents.share</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="dms.model_dms_directory" />
+        <field name="binding_view_types">form</field>
+        <field name="group_ids" eval="[(4, ref('dms.group_dms_user'))]" />
+    </record>
+</odoo>

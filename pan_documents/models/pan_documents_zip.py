@@ -35,6 +35,8 @@ class DmsFile(models.Model):
 
     @api.model
     def _pan_zip_layout(self, top, folders, files):
+        # The place of a file somebody was asked for has nothing in it yet.
+        files = files.filtered(lambda one: not one.pan_requested)
         self._pan_zip_limits(files)
         clean = self.env["pan.documents.setup"]._pan_clean_name
         taken = {}

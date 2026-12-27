@@ -7,3 +7,6 @@ access_pan_documents_add_user,pan.documents.add user,model_pan_documents_add,dms
 access_ir_model_documents_manager,ir.model documents manager,base.model_ir_model,dms.group_dms_manager,1,0,0,0
 access_pan_documents_version,pan.documents.version,model_pan_documents_version,dms.group_dms_user,1,0,0,0
 access_pan_documents_opened,pan.documents.opened,model_pan_documents_opened,dms.group_dms_user,0,0,0,0
+access_pan_documents_access_user,pan.documents.access.user,model_pan_documents_access,dms.group_dms_user,1,1,1,1
+access_pan_documents_share_user,pan.documents.share.user,model_pan_documents_share,dms.group_dms_user,1,1,1,1
+access_pan_documents_request_user,pan.documents.request.user,model_pan_documents_request,dms.group_dms_user,1,1,1,1
