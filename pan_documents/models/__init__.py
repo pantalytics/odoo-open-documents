@@ -12,3 +12,9 @@ from . import ir_http
 from . import ir_ui_menu
 from . import pan_documents_storage_provider
 from . import pan_documents_setup
+from . import pan_documents_app
+from . import pan_documents_app_access
+from . import pan_documents_action
+from . import pan_documents_pdf
+from . import pan_documents_chatter
+from . import pan_documents_zip

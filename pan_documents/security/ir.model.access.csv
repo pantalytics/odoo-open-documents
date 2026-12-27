@@ -1,0 +1,6 @@
+id,name,model_id/id,group_id/id,perm_read,perm_write,perm_create,perm_unlink
+access_pan_documents_app_manager,pan.documents.app manager,model_pan_documents_app,dms.group_dms_manager,1,1,1,1
+access_pan_documents_action_user,pan.documents.action user,model_pan_documents_action,dms.group_dms_user,1,0,0,0
+access_pan_documents_action_system,pan.documents.action system,model_pan_documents_action,base.group_system,1,1,1,1
+access_pan_documents_create_task_user,pan.documents.create.task user,model_pan_documents_create_task,dms.group_dms_user,1,1,1,1
+access_pan_documents_add_user,pan.documents.add user,model_pan_documents_add,dms.group_dms_user,1,1,1,1

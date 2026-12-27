@@ -1,0 +1,116 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_documents_account
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20261223\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-27 05:56+0000\n"
+"PO-Revision-Date: 2026-12-27 05:56+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: pan_documents_account
+#. odoo-python
+#: code:addons/pan_documents_account/models/dms_file.py:0
+msgid "%(file)s belongs to %(entry)s already."
+msgstr ""
+
+#. module: pan_documents_account
+#. odoo-python
+#: code:addons/pan_documents_account/models/dms_file.py:0
+msgid "A link has no content for a bill or invoice."
+msgstr ""
+
+#. module: pan_documents_account
+#. odoo-python
+#: code:addons/pan_documents_account/models/pan_documents_app.py:0
+msgid "Accounting"
+msgstr ""
+
+#. module: pan_documents_account
+#: model:ir.model,name:pan_documents_account.model_pan_documents_app
+msgid "App with its files in Documents"
+msgstr ""
+
+#. module: pan_documents_account
+#: model:ir.actions.server,name:pan_documents_account.action_create_refund
+msgid "Create Customer Credit Note"
+msgstr ""
+
+#. module: pan_documents_account
+#: model:ir.actions.server,name:pan_documents_account.action_create_invoice
+msgid "Create Customer Invoice"
+msgstr ""
+
+#. module: pan_documents_account
+#: model:ir.actions.server,name:pan_documents_account.action_create_bill
+msgid "Create Vendor Bill"
+msgstr ""
+
+#. module: pan_documents_account
+#: model:ir.actions.server,name:pan_documents_account.action_create_vendor_refund
+msgid "Create Vendor Credit Note"
+msgstr ""
+
+#. module: pan_documents_account
+#: model:ir.model.fields,field_description:pan_documents_account.field_account_journal__display_name
+#: model:ir.model.fields,field_description:pan_documents_account.field_dms_file__display_name
+#: model:ir.model.fields,field_description:pan_documents_account.field_pan_documents_app__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: pan_documents_account
+#: model:ir.model.fields,field_description:pan_documents_account.field_account_journal__pan_document_tag_ids
+msgid "Document Tags"
+msgstr ""
+
+#. module: pan_documents_account
+#: model_terms:ir.ui.view,arch_db:pan_documents_account.view_account_journal_form
+msgid "Documents"
+msgstr ""
+
+#. module: pan_documents_account
+#: model:ir.model,name:pan_documents_account.model_dms_file
+msgid "File"
+msgstr ""
+
+#. module: pan_documents_account
+#: model:ir.model.fields,field_description:pan_documents_account.field_account_journal__pan_in_documents
+msgid "Files in Documents"
+msgstr ""
+
+#. module: pan_documents_account
+#. odoo-python
+#: code:addons/pan_documents_account/models/pan_documents_app.py:0
+msgid "Finance"
+msgstr ""
+
+#. module: pan_documents_account
+#: model:ir.model.fields,field_description:pan_documents_account.field_account_journal__id
+#: model:ir.model.fields,field_description:pan_documents_account.field_dms_file__id
+#: model:ir.model.fields,field_description:pan_documents_account.field_pan_documents_app__id
+msgid "ID"
+msgstr ""
+
+#. module: pan_documents_account
+#: model:ir.model,name:pan_documents_account.model_account_journal
+msgid "Journal"
+msgstr ""
+
+#. module: pan_documents_account
+#: model:ir.model.fields,field_description:pan_documents_account.field_account_journal__pan_not_in_documents
+msgid "Pan Not In Documents"
+msgstr ""
+
+#. module: pan_documents_account
+#: model:ir.model.fields,help:pan_documents_account.field_account_journal__pan_in_documents
+msgid ""
+"The files of the entries in this journal are in Documents, when Accounting "
+"is on in File Centralization."
+msgstr ""

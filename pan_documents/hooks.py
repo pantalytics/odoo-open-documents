@@ -17,6 +17,7 @@ from odoo.fields import Command
 from . import own_texts
 from .models.dms_file import numbered_name
 from .models.languages import office
+from .models.pan_documents_app import DEFAULTS, KEPT_APPS
 from .models.pan_documents_setup import (
     COMPANY_FOLDERS,
     RECORD_FOLDERS,
@@ -116,11 +117,13 @@ def post_init_hook(env):
         params.search([("key", "=", KEPT)]).unlink()
         # What was deleted before the uninstall stays deleted. The buttons went
         # with the module.
-        made = {key for key in made if not key.startswith("button:")}
+        made = {key for key in made if not key.startswith(("button:", "app:"))}
     else:
         if made:
             _recognise(env)
             _give_company(env)
+        else:
+            params.set_param(DEFAULTS, "1")
         made = set()
     setup._pan_set_made(made)
     setup._pan_ensure()
@@ -144,6 +147,8 @@ def uninstall_hook(env):
         }
         for model in ROLE_MODELS
     }
+    params = env["ir.config_parameter"]
+    params.set_param(KEPT_APPS, json.dumps(env["pan.documents.app"]._pan_keep_apps()))
     _end_links(env)
     _split_companies(env)
     kept["only_for"] = _close_only_for(env)
@@ -283,6 +288,7 @@ def _open_again(env, kept):
     for model in ROLE_MODELS:
         for role, record_id in kept[model].items():
             env[model].browse(record_id).exists().pan_role = role
+    env["pan.documents.app"]._pan_find_records()
     records = env["dms.storage"].search([("pan_role", "=", "records")])
     records.inherit_access_from_parent_record = True
     inbox = env["dms.directory"].search([("pan_role", "=", "inbox")])

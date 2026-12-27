@@ -146,18 +146,21 @@ class PanDocumentsSetup(models.AbstractModel):
         """The folders of the records of an app that is uninstalled. Odoo deleted
         the records with their attachments, and once the app is back their ids
         belong to other records."""
-        missing = [m for m in RECORD_FOLDERS if m not in self._pan_available()]
         folders = (
             self.env["dms.directory"]
             .sudo()
             .search(
                 [
-                    ("res_model", "in", missing),
+                    ("storage_id.pan_role", "=", "records"),
                     ("res_id", "!=", False),
                     # Odoo took the model away: its code is not merely missing.
                     ("model_id", "=", False),
                 ]
             )
+        )
+        missing = [m for m in RECORD_FOLDERS if m not in self._pan_available()]
+        folders = folders.filtered(
+            lambda f: f.res_model in missing or f.res_model not in self.env
         )
         inside = folders.with_context(active_test=False)
         inside.filtered(lambda f: not f.file_ids and not f.child_directory_ids).unlink()
@@ -171,6 +174,8 @@ class PanDocumentsSetup(models.AbstractModel):
         self._pan_ensure_inbox_alias()
         self._pan_ensure_records()
         self._pan_ensure_buttons()
+        self.env["pan.documents.app"]._pan_ensure_apps()
+        self.env["pan.documents.action"]._pan_ensure_actions()
         self._pan_onboarding_done()
 
     @api.model
@@ -178,11 +183,16 @@ class PanDocumentsSetup(models.AbstractModel):
         """What the setup makes, in the language of the office: a folder has one name
         for everybody. What is there keeps its name, and next to folders that were
         made in English a new one is English too."""
-        own = self._pan_names_in(office(self.env))
-        english = self._pan_names_in(self.with_context(lang="en_US").env)
+        return self._pan_names_in(self._pan_words_of_folders())
+
+    @api.model
+    def _pan_words_of_folders(self):
+        """The environment whose language the names of folders are in."""
+        words = {"own": office(self.env), "en": self.with_context(lang="en_US").env}
+        own, english = (self._pan_names_in(env) for env in words.values())
         there = self.env["dms.directory"].sudo().search([("pan_role", "!=", False)])
         kept = any(own[f.pan_role] != english[f.pan_role] == f.name for f in there)
-        return english if kept else own
+        return words["en" if kept else "own"]
 
     @api.model
     def _pan_names_in(self, env):
@@ -442,7 +452,7 @@ class PanDocumentsSetup(models.AbstractModel):
     def _pan_root(self, model):
         spec = RECORD_FOLDERS.get(model)
         if not spec:
-            return self.env["dms.directory"]
+            return self.env["pan.documents.app"]._pan_root(model)
         return (
             self.env["dms.directory"]
             .sudo()
@@ -480,7 +490,7 @@ class PanDocumentsSetup(models.AbstractModel):
         if not root or not records:
             return self.env["dms.directory"]
         records = self._pan_plain(records.sudo())
-        domain = RECORD_FOLDERS[records._name]["domain"]
+        domain = RECORD_FOLDERS.get(records._name, {}).get("domain")
         if domain and not force:
             records = records.filtered_domain(domain)
         Directory = self.env["dms.directory"].sudo()
@@ -493,7 +503,8 @@ class PanDocumentsSetup(models.AbstractModel):
         )
         have = set(existing.mapped("res_id"))
         todo = records.filtered(lambda r: r.id not in have)
-        wanted = {r: r.display_name or f"{r._description} {r.id}" for r in todo}
+        label = self.env["pan.documents.app"]._pan_label
+        wanted = {r: label(r) or f"{r._description} {r.id}" for r in todo}
         names = self._pan_taken_names(root, wanted.values())
         vals_list = []
         for record in todo:
@@ -605,7 +616,7 @@ class PanDocumentsSetup(models.AbstractModel):
         by_id = {record.id: record for record in self._pan_plain(records.sudo())}
         for folder in folders:
             record = by_id.get(folder.res_id)
-            new = record and record.display_name
+            new = record and self.env["pan.documents.app"]._pan_label(record)
             if not new or folder.name == new:
                 continue
             names = [

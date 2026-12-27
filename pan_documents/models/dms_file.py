@@ -79,6 +79,8 @@ class DmsFile(models.Model):
             "checksum",
             "content_file",
             "content_binary",
+            "pan_of_model",
+            "pan_of_id",
             "pan_remote_ref",
             "pan_sync_error",
         }
