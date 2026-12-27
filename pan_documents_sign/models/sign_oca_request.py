@@ -3,7 +3,6 @@
 import base64
 
 from odoo import models
-from odoo.addons.pan_documents.models.languages import office
 
 
 class SignOcaRequest(models.Model):
@@ -26,11 +25,7 @@ class SignOcaRequest(models.Model):
             return
         content = attachment.raw
         if source.directory_id.pan_trash_date and not source.pan_of_model:
-            # Nothing is filed in the trash: the copy stays with the file.
-            text = office(self.env)._("The signed copy. The folder is in the trash.")
-            source.sudo().message_post(
-                body=text, attachments=[(attachment.name, content)]
-            )
+            # Nothing is filed in the trash. Sign put the copy in its chatter.
             return
         values = {
             "tag_ids": [(6, 0, source.tag_ids.ids)],

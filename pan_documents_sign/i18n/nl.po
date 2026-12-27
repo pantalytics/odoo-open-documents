@@ -42,9 +42,3 @@ msgstr "Handtekening vragen"
 #: model:ir.model,name:pan_documents_sign.model_sign_oca_request
 msgid "Sign Request"
 msgstr "Handtekeningverzoek"
-
-#. module: pan_documents_sign
-#. odoo-python
-#: code:addons/pan_documents_sign/models/sign_oca_request.py:0
-msgid "The signed copy. The folder is in the trash."
-msgstr "De ondertekende kopie. De map staat in de prullenbak."
