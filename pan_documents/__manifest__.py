@@ -10,11 +10,18 @@
     "license": "LGPL-3",
     "depends": ["dms", "mail"],
     "data": [
+        "security/ir.model.access.csv",
+        "security/share_rules.xml",
+        "data/share_mail.xml",
+        "data/request_data.xml",
         "views/menus.xml",
         "views/dms_directory_views.xml",
         "views/dms_file_views.xml",
         "views/dms_storage_views.xml",
         "views/portal_templates.xml",
+        "views/share_views.xml",
+        "views/share_portal.xml",
+        "views/request_views.xml",
     ],
     "assets": {
         "web.assets_backend": ["pan_documents/static/src/js/files_in_folder.esm.js"],

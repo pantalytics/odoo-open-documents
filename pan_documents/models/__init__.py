@@ -6,6 +6,11 @@ from . import dms_security_mixin
 from . import dms_storage
 from . import dms_directory
 from . import dms_file
+from . import pan_documents_access
+from . import dms_sharing
+from . import dms_arrivals
+from . import pan_documents_share
+from . import pan_documents_request
 from . import dms_words
 from . import ir_attachment
 from . import ir_http

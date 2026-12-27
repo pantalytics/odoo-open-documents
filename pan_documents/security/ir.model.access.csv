@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_pan_documents_access_user,pan.documents.access.user,model_pan_documents_access,dms.group_dms_user,1,1,1,1
+access_pan_documents_share_user,pan.documents.share.user,model_pan_documents_share,dms.group_dms_user,1,1,1,1
+access_pan_documents_request_user,pan.documents.request.user,model_pan_documents_request,dms.group_dms_user,1,1,1,1
