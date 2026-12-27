@@ -4,6 +4,7 @@ from . import test_attachments
 from . import test_companies
 from . import test_content
 from . import test_dutch
+from . import test_dutch_complete
 from . import test_fields
 from . import test_file_fields
 from . import test_files_actions

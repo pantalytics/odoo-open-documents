@@ -102,6 +102,22 @@ Added here:
   the company of that record. A manager can open a file or folder to every company, or
   give it to another (*For company*). The folders of customers, projects and
   orders follow the record. With one company you see none of this.
+- **Share with one person.** A file or folder, to look or to edit, until a date,
+  with a mail. A link can have a password, and one of a folder can take uploads.
+  Only who may share gets a link.
+- **Ask for a file.** A customer or colleague gets a mail with a link to one place,
+  a due date and a reminder. The link opens nothing else.
+- **My Drive, Shared with me, Recent, Starred, Trash.** A file or folder in the
+  trash is closed for everybody, also by its links, and comes back as it was. It is
+  deleted after 30 days, a setting.
+- **Versions.** New content keeps the old: open, download, restore. The last 20.
+- **Move, duplicate, rename, shortcuts, zip, split and merge PDFs.**
+- **Every app's files.** *File Centralization* under Configuration has a switch per
+  app: products, purchase, expenses, employees, applicants and any other. With
+  Accounting, bills and invoices are filed per journal (`pan_documents_account`).
+  On an existing database the new ones are off.
+- **From a file to work.** Buttons per folder: a bill, an invoice, a credit note, a
+  task, a product, a signature (`pan_documents_sign`, with Open Sign).
 - **A Documents button** on the contact, project, sales order and work order form,
   opening that record's folder, for colleagues who have the Documents app.
 - **More about a file.** Its owner, a contact and the record it is about. A
@@ -155,20 +171,11 @@ Added here:
 
 ![The Inbox folder and the mail it came from](docs/screenshots/inbox-folder.png)
 
-## Not there yet
+## Against Odoo Enterprise
 
-What someone used to Odoo Enterprise's Documents will miss:
-
-- Sharing one file, or a folder, with one person from the file itself.
-  Access is given per folder through access groups.
-- Access for a colleague that ends on a date (a link can), a password on a
-  link, and uploading by a link.
-- Asking someone for a file with a due date.
-- Splitting and merging PDFs, and spreadsheets.
-- One press to make a bill, a task or a product from a file.
-- Shortcuts to a file in another folder, and stars on files (folders have
-  them, also one you may only read).
-- A trash can: a file is archived or deleted, a folder is deleted.
+[docs/PARITY.md](docs/PARITY.md) compares this app with the public documentation of
+Odoo Enterprise 19, feature by feature, with the reason for what is not here:
+spreadsheets, payslips and paid AI are the ones most people ask for.
 
 Good to know, all of it how dms works:
 
@@ -181,7 +188,7 @@ Good to know, all of it how dms works:
   owner.
 - In the folder of a customer, project or order you add files, not subfolders.
 - A file you move out of the folder of a customer, project or order stays in the
-  chatter there, and *Documents* on that record brings it into the folder again.
+  chatter there.
 
 ## Why two storages
 
@@ -217,6 +224,7 @@ memory, records every call, and can be told to fail.
 | Path | What it is |
 |---|---|
 | `pan_documents/` | The Odoo module (technical name `pan_documents`) |
+| `pan_documents_account/`, `pan_documents_sign/` | Installed by themselves with Accounting and with Open Sign |
 | `tools/ci_test.sh` | Installs the module with Sales, Project and OCA Field Service in a fresh database, runs its tests and OCA dms's, then uninstalls it and checks the uninstall was clean. Docker by default; `ODOO_SRC=` for a local Odoo |
 | `tools/e2e/run.sh` | Works through [the scenarios](docs/SCENARIOS.md) over HTTP and in a browser (Node, Playwright) against a throwaway Odoo with demo data |
 | `tools/ci_version_bump.sh` | Fails when the module changed and its version did not go up |
@@ -229,6 +237,9 @@ against `d693679e`). It must be on the addons path. `mail` comes with
 Community. Sales, Project and Field Service are used when installed and are not required.
 
 ## Uninstalling
+
+Stars, Recent, shares with a person and requests are gone after an uninstall; what is
+in the trash and earlier versions open for managers only.
 
 Uninstalling Documents Pro keeps every storage, folder and file: they
 belong to dms. The Documents buttons go, and new records no longer get a
