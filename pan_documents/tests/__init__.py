@@ -7,6 +7,7 @@ from . import test_fields
 from . import test_file_fields
 from . import test_files_actions
 from . import test_files_uninstall
+from . import test_files_with_apps
 from . import test_follows
 from . import test_forms
 from . import test_links
@@ -22,3 +23,7 @@ from . import test_two_at_once
 from . import test_uninstall
 from . import test_versions
 from . import test_who_decides
+from . import test_apps
+from . import test_file_actions
+from . import test_pdf
+from . import test_zip

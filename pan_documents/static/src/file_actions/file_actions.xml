@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="pan_documents.FileActions">
+        <div t-if="!state.trash" class="o_pan_file_actions d-flex flex-wrap gap-1">
+            <t t-if="!ui.isSmall">
+                <button
+                    t-foreach="state.actions.slice(0, 3)"
+                    t-as="action"
+                    t-key="action.id"
+                    type="button"
+                    class="btn btn-secondary"
+                    t-on-click="() => this.run(action)"
+                    t-out="action.name"
+                />
+            </t>
+            <Dropdown>
+                <button type="button" class="btn btn-secondary text-nowrap">
+                    <i class="fa fa-bolt me-1" />File Actions
+                </button>
+                <t t-set-slot="content">
+                    <DropdownItem
+                        t-foreach="ui.isSmall ? state.actions : state.actions.slice(3)"
+                        t-as="action"
+                        t-key="action.id"
+                        onSelected="() => this.run(action)"
+                    >
+                        <t t-out="action.name" />
+                    </DropdownItem>
+                    <DropdownItem onSelected="() => this.onDownload()">
+                        Download as Zip
+                    </DropdownItem>
+                    <DropdownItem t-if="state.pdf" onSelected="() => this.onPdf()">
+                        Split or Merge PDF
+                    </DropdownItem>
+                </t>
+            </Dropdown>
+        </div>
+    </t>
+
+    <t t-name="pan_documents.FileActionsWidget">
+        <PanFileActions t-if="ids.length" ids="ids" onDone.bind="onDone" />
+    </t>
+
+    <t t-name="pan_documents.ListView" t-inherit="web.ListView" t-inherit-mode="extension">
+        <xpath expr="//SelectionBox" position="after">
+            <PanFileActions
+                t-if="panFileIds.length"
+                ids="panFileIds"
+                onDone.bind="panFileActionsDone"
+            />
+        </xpath>
+    </t>
+
+    <t
+        t-name="pan_documents.KanbanView"
+        t-inherit="web.KanbanView"
+        t-inherit-mode="extension"
+    >
+        <xpath expr="//SelectionBox" position="after">
+            <PanFileActions
+                t-if="panFileIds.length"
+                ids="panFileIds"
+                onDone.bind="panFileActionsDone"
+            />
+        </xpath>
+    </t>
+</templates>

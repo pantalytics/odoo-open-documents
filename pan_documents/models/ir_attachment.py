@@ -2,6 +2,8 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 from odoo import models
 
+from .pan_documents_setup import RECORD_FOLDERS
+
 
 class IrAttachment(models.Model):
     _inherit = "ir.attachment"
@@ -12,9 +14,31 @@ class IrAttachment(models.Model):
         # as they come: two mails with an image001.png, or one with a slash.
         documents = self.filtered(lambda a: not a.res_field)
         documents = documents._pan_leave_out()
-        return super(
+        res = super(
             IrAttachment, documents.with_context(pan_free_names=True)
         )._dms_operations()
+        documents._pan_tag_files()
+        self.env["pan.documents.app"]._pan_file(self)
+        return res
+
+    def _pan_tag_files(self):
+        """The tags an app of dms's own road gives its files."""
+        tags = self.env["pan.documents.app"]._pan_on()["tags"]
+        for one in self:
+            if one.res_id and one.res_model in RECORD_FOLDERS and one.res_model in tags:
+                self.env["dms.file"].sudo().search(
+                    [("attachment_id", "=", one.id), ("tag_ids", "=", False)]
+                ).tag_ids = list(tags[one.res_model])
+
+    def write(self, vals):
+        """An attachment that goes to another record goes to its folder. Mail and
+        Accounting make one first and say whose it is after that."""
+        res = super().write(vals)
+        if {"res_model", "res_id", "res_field"} & set(
+            vals
+        ) and not self.env.context.get("dms_file"):
+            self.env["pan.documents.app"]._pan_file(self, moved=True)
+        return res
 
     def _pan_leave_out(self):
         """These without the ones dms would refuse, which stopped the message

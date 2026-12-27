@@ -12,6 +12,7 @@ class IrHttp(models.AbstractModel):
         info = super().session_info()
         if self.env.user._is_internal():
             info["pan_documents_max_mb"] = self.env["dms.file"]._get_binary_max_size()
+            info["pan_documents_user"] = self.env.user.has_group("dms.group_dms_user")
         return info
 
     @api.model

@@ -12,6 +12,12 @@ from . import ir_http
 from . import ir_ui_menu
 from . import pan_documents_storage_provider
 from . import pan_documents_setup
+from . import pan_documents_app
+from . import pan_documents_app_access
+from . import pan_documents_action
+from . import pan_documents_pdf
+from . import pan_documents_chatter
+from . import pan_documents_zip
 from . import files_settings
 from . import files_shortcut
 from . import files_trash
@@ -19,3 +25,4 @@ from . import files_in_step
 from . import files_versions
 from . import files_sections
 from . import files_folder_wizard
+from . import files_with_apps

@@ -17,6 +17,13 @@ class IrAttachment(models.Model):
         "Documents button does not make a file of it again.",
     )
 
+    def write(self, vals):
+        """Of another record it is a new attachment there."""
+        if {"res_model", "res_id"} & set(vals) and not self.env.context.get("dms_file"):
+            if any(self.sudo().mapped("pan_left_documents")):
+                vals = dict(vals, pan_left_documents=False)
+        return super().write(vals)
+
 
 class DmsFile(models.Model):
     _inherit = "dms.file"
