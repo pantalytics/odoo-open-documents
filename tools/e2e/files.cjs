@@ -82,6 +82,7 @@ const {open} = require("./browser.cjs");
         const menu = async (name, action) => {
             await card(name).hover();
             await card(name).locator(".o_dropdown_kanban button, button.o-dropdown").first().click();
+            await ui.settle(1000); // a click while the sheet slides in closes it
             await ui.shot(`${id}-menu`);
             await page.locator(".o-dropdown--menu a", {hasText: action}).click();
             await ui.settle();
