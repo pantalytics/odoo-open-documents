@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <record id="view_pan_documents_request_form" model="ir.ui.view">
+        <field name="name">pan.documents.request.form</field>
+        <field name="model">pan.documents.request</field>
+        <field name="arch" type="xml">
+            <form string="Document Request">
+                <header>
+                    <button
+                        name="action_send"
+                        type="object"
+                        string="Request"
+                        class="btn-primary"
+                        invisible="state != 'draft'"
+                    />
+                    <button name="action_remind" type="object" string="Send Reminder" invisible="state != 'open'" />
+                    <button
+                        name="action_cancel"
+                        type="object"
+                        string="Cancel"
+                        invisible="state != 'open'"
+                        confirm="The link in the email stops working."
+                    />
+                    <button
+                        name="action_send"
+                        type="object"
+                        string="Request Again"
+                        invisible="state not in ('received', 'cancelled')"
+                    />
+                    <field name="state" widget="statusbar" statusbar_visible="draft,open,received" />
+                </header>
+                <sheet>
+                    <field name="res_model" invisible="1" />
+                    <field name="res_id" invisible="1" />
+                    <div class="oe_title">
+                        <label for="name" />
+                        <h1><field name="name" placeholder="e.g. Copy of the contract" readonly="state != 'draft'" /></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field
+                                name="partner_id"
+                                widget="res_partner_many2one"
+                                context="{'show_email': True}"
+                                readonly="state != 'draft'"
+                            />
+                            <field name="due_date" />
+                            <label for="reminder_days" />
+                            <div>
+                                <field name="reminder_days" class="oe_inline" /> days before the due date
+                            </div>
+                        </group>
+                        <group>
+                            <field name="record_ref" invisible="not res_id" />
+                            <field
+                                name="directory_id"
+                                invisible="res_id and not directory_id"
+                                required="not res_id"
+                                readonly="state != 'draft' or res_id"
+                                options="{'no_create': True}"
+                            />
+                            <field name="tag_ids" widget="many2many_tags" readonly="state != 'draft'" />
+                            <field name="user_id" widget="many2one_avatar_user" />
+                            <field name="file_id" invisible="state != 'received'" />
+                            <field name="received_date" invisible="state != 'received'" />
+                            <field name="link_until" invisible="state != 'open'" />
+                        </group>
+                    </group>
+                    <field name="message" placeholder="Add a message" />
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+
+    <record id="view_pan_documents_request_list" model="ir.ui.view">
+        <field name="name">pan.documents.request.list</field>
+        <field name="model">pan.documents.request</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="is_late" decoration-muted="state == 'cancelled'">
+                <field name="is_late" column_invisible="1" />
+                <field name="name" />
+                <field name="partner_id" />
+                <field name="due_date" widget="remaining_days" invisible="state != 'open'" />
+                <field name="record_ref" optional="show" />
+                <field name="directory_id" optional="show" />
+                <field name="user_id" widget="many2one_avatar_user" optional="show" />
+                <field name="received_date" optional="hide" />
+                <field
+                    name="state"
+                    widget="badge"
+                    decoration-info="state == 'open'"
+                    decoration-success="state == 'received'"
+                />
+                <button name="action_remind" type="object" string="Send Reminder" icon="fa-envelope" invisible="state != 'open'" />
+            </list>
+        </field>
+    </record>
+
+    <record id="view_pan_documents_request_kanban" model="ir.ui.view">
+        <field name="name">pan.documents.request.kanban</field>
+        <field name="model">pan.documents.request</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile">
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex">
+                            <field name="name" class="fw-bold text-truncate" />
+                            <field name="state" widget="badge" class="ms-auto" />
+                        </div>
+                        <field name="partner_id" />
+                        <div class="d-flex">
+                            <field name="due_date" widget="remaining_days" invisible="state != 'open'" />
+                            <field name="user_id" widget="many2one_avatar_user" class="ms-auto" />
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_pan_documents_request_search" model="ir.ui.view">
+        <field name="name">pan.documents.request.search</field>
+        <field name="model">pan.documents.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <field name="partner_id" operator="child_of" />
+                <field name="directory_id" operator="child_of" />
+                <field name="user_id" />
+                <filter string="My Requests" name="mine" domain="[('user_id', '=', uid)]" />
+                <separator />
+                <filter string="Open" name="open" domain="[('state', '=', 'open')]" />
+                <filter string="Late" name="late" domain="[('is_late', '=', True)]" />
+                <filter string="Received" name="received" domain="[('state', '=', 'received')]" />
+                <separator />
+                <filter string="Due Date" name="due_date" date="due_date" />
+                <group>
+                    <filter string="Person" name="group_partner" context="{'group_by': 'partner_id'}" />
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}" />
+                    <filter string="Folder" name="group_folder" context="{'group_by': 'directory_id'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_pan_documents_request" model="ir.actions.act_window">
+        <field name="name">Requests</field>
+        <field name="res_model">pan.documents.request</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Request a document</p>
+        </field>
+    </record>
+    <menuitem
+        id="menu_pan_documents_request"
+        name="Requests"
+        parent="dms.main_menu_dms"
+        sequence="35"
+        action="action_pan_documents_request"
+    />
+
+    <!-- In the Action menu of what has a folder: see get_bindings. -->
+    <record id="action_request_for_record" model="ir.actions.act_window">
+        <field name="name">Request Document</field>
+        <field name="res_model">pan.documents.request</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'default_res_model': active_model, 'default_res_id': active_id}</field>
+        <field name="binding_view_types">form</field>
+        <field name="group_ids" eval="[(4, ref('dms.group_dms_user'))]" />
+    </record>
+    <record id="action_request_in_folder" model="ir.actions.act_window">
+        <field name="name">Request Document</field>
+        <field name="res_model">pan.documents.request</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'default_directory_id': active_id}</field>
+        <field name="binding_model_id" ref="dms.model_dms_directory" />
+        <field name="binding_view_types">form</field>
+        <field name="group_ids" eval="[(4, ref('dms.group_dms_user'))]" />
+    </record>
+</odoo>

@@ -8,6 +8,7 @@ from odoo.modules.module import load_script
 from odoo.tests import new_test_user
 from odoo.tools import file_path
 
+from ..hooks import ANALYZED
 from .common import DocumentsCase
 
 
@@ -249,3 +250,11 @@ class TestSetup(DocumentsCase):
         files = self.File.with_user(user).search(action["domain"])
         self.assertEqual(files.mapped("name"), ["contract.txt"])
         self.assertEqual(files.content, base64.b64encode(b"signed"))
+
+    def test_postgresql_counted_the_tables(self):
+        """2026-12-27: without it an upload among five thousand files was slow."""
+        self.env.cr.execute(
+            "SELECT relname FROM pg_class WHERE relname = ANY(%s) AND reltuples < 0",
+            [list(ANALYZED)],
+        )
+        self.assertFalse(self.env.cr.fetchall())

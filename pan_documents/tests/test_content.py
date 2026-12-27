@@ -78,10 +78,10 @@ class TestContent(DocumentsCase):
         self.assertFalse(dms_file.attachment_id)
         self.assertEqual(self.content(dms_file), b"signed")
         self.assertTrue(attachment.exists())
-        # Documents brings the attachment back in; deleting that leaves ours.
+        # Documents does not bring the attachment back in; deleting it leaves ours.
         partner.action_pan_documents()
-        self.folder_of(partner).file_ids.unlink()
-        self.assertFalse(attachment.exists())
+        self.assertFalse(self.folder_of(partner).file_ids)
+        attachment.unlink()
         self.assertEqual(self.content(dms_file), b"signed")
         partner.unlink()
         self.assertEqual(self.content(dms_file), b"signed")

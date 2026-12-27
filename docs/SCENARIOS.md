@@ -16,7 +16,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | S01 | user | Upload without choosing a folder | Told to choose one, before picking files | browser, screens |
 | S02 | user | Drops a file without choosing a folder | The same message | browser, screens |
 | S03 | user | Chooses a folder, uploads two files | Both on the screen | browser, screens |
-| S04 | user | The same file again | Numbered, no error | browser, screens |
+| S04 | user | The same file again | Asked: Keep Both or New Version | browser, screens |
 | S05 | user | Drops three files | All three there | browser, screens |
 | S06 | user | One file over the limit, one small | The large one is named with the limit, the small one goes in | browser, screens |
 | S07 | user | The connection drops at the second of three | That file is named, the others are in, Odoo is usable | browser, screens |
@@ -79,8 +79,20 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | X04 | user | Opens a file about a project they cannot see | The name of the project is not shown | http, folders |
 | N01 | user | 5000 files in a folder: open, search, tree, upload | Under two seconds each | http, folders |
 | N02 | manager | Archives, restores and moves 1200 files in one go | Done | http, folders; unit, names |
-| X12 | user | A folder goes to the trash and comes back | | ✗ folders cannot be archived in dms |
-| X13 | user | An earlier version of a file | | ✗ not built |
+| X12 | user | A file or a folder goes to the trash and comes back | Everything in it goes along and comes back; its name is free in between | unit, trash; browser, files |
+| X15 | user | Writes in a file that points at an attachment (an import, a bill), restores a version, or the attachment is deleted | Every version is what was there, and the file keeps its own content | unit, versions |
+| X16 | portal, colleague | A mail, an activity or a group about a folder they got by a share | The name of that folder, not of those above it | unit, closed_names |
+| T01 | user | Puts a file in the trash that is locked, or that is a folder of a customer | Refused in words | unit, trash |
+| T02 | robot | Empties the trash after the days in the settings | A file that is archived, not in the trash, stays; one that cannot go does not stop the others | unit, trash |
+| T10 | user | Puts a folder in the trash with a file in it that was archived | It goes along: a folder goes with all that is in it, also when the trash is emptied. Restored, the file is archived again | unit, trash |
+| T03 | user | Moves, duplicates and renames a file | As asked, when they may add files there | unit, files_actions; browser, files |
+| T04 | user | A shortcut to a file others may not open | They see neither the file nor its name | unit, files_actions and files_with_sharing |
+| T05 | user | My Drive, Shared with me, Recent, Starred, Trash | Their own only; one tap on a phone | unit, sections; browser, files |
+| T06 | user | Downloads a folder with a closed file in it as zip | The zip leaves it out | http, zip |
+| T07 | user | Splits a PDF, merges two, turns a page | New files; the originals can go to the trash | unit, pdf |
+| T08 | user | Splits a signed or protected PDF, merges files with a different *Only for* | Refused in words | unit, pdf |
+| X13 | user | An earlier version of a file: opens, downloads, restores, deletes it | There, for who may read the file now. Same content makes no version, a locked file refuses | unit, versions; browser, files |
+| X14 | editor by a share | Saves so often that the versions of before go | The last version a colleague made stays, on top of the number in the settings | unit, versions |
 | S23 | user | Opens a file, renames it and saves: text, PDF, picture, no extension | Saved, with the type and size it had | browser, screens; unit, forms (every storage type) |
 | S24 | user who only reads | Puts a star on a folder | Starred for themselves only | browser, screens; unit, forms |
 
@@ -106,6 +118,10 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | A07 | user | Is taken out of an access group while logged in | Closed that moment | http, mistakes |
 | A08 | user | A customer becomes one of another company | Its files close here and open there | http, mistakes |
 | A09 | portal | Is in an access group: opens that folder, and another by its address | Only that folder | http, mistakes |
+| A10 | user | Reads a file or folder shared with them, exports, groups, searches it | The folders they cannot open are *No access*, also in the path and the full name | unit, closed_names |
+| A11 | user | Fills in the id of a closed file, folder or record in a window (Share, Move, Add to Documents, Request, Create Task), also as a default | Refused or left empty, its name is not said; nor in the error of debug mode | unit, closed_names |
+| A12 | visitor, plain | The address of the stored content of a file that was made from a public attachment (the picture of a product), after it moved to a closed folder | Closed, also for new content | unit, versions |
+| A13 | user who may only view | Sends a file of a closed folder for signature | The signed copy is with the request only. Who may add files there finds it next to the file, as its owner | unit in `pan_documents_sign` |
 | C15 | user | A project is closed while they work in it | Its files are closed that moment | http, chatter |
 
 ## Links
@@ -137,8 +153,20 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | L33 | manager | Shares a folder with a Dutch and an English contact | Each gets the mail in their own language | unit, dutch |
 | L34 | visitor | Opens a shared folder with a web link in it and a file without an extension, also on a phone | Each has an icon, and the last column fits | unit, links; screenshots at 1440 and 390 wide |
 | L35 | manager | Copies a shared folder | The copy has no link | http, mistakes |
-| L30 | manager | A password on a link | | ✗ not built |
-| L31 | visitor | Uploads through a link | | ✗ not built |
+| L30 | manager, visitor | A password on a link | Nothing opens, downloads or zips before it; after ten wrong ones it waits fifteen minutes | unit, share and share_zip |
+| L31 | visitor | Uploads through a link | Added, never over another file; the owner is who shared; a limit a day | unit, link_upload |
+| L40 | visitor | Eight uploads at once through one link, at the limit of a day | Never over the limit; deleting what came in makes no room | unit, link_upload and two_at_once; by hand with eight connections |
+| L41 | user | Saves a Share window that is open since before a colleague made, changed or ended the link, opened it to colleagues or took somebody out | Only what they changed themselves is written | unit, hasty; browser, hasty |
+| L42 | user | Gives an end date in the past, or shares with themselves | Refused in words | unit, hasty |
+| L43 | visitor | Opens a link that ended, a wrong one, or one with another number, of a page, a file, a zip | *This link has ended.*, the same whether or not it exists; without a link one is asked to log in | unit, hasty; browser, hasty |
+| L36 | editor | Shares a file with one person until a date | That person only, closed after it | unit, share |
+| L37 | visitor | Downloads all of a shared folder | Exactly what the pages show | http, share_zip |
+| L38 | user who only reads | Asks for a link over RPC | Refused; links that are there keep working | unit, files_with_sharing |
+| L39 | visitor, portal | A link, share or request to something in the trash | Closed; after a restore it works again | unit, files_with_sharing |
+| Q01 | user | Asks a customer for a file, also from the chatter | A mail with a link, a reminder, and the file in its place | unit, requests |
+| Q02 | visitor | Tries to open something else with the link of a request, or sends twice | Closed | unit, requests |
+| Q03 | user | Empties the trash with the place of an open request in it | The request is cancelled | unit, files_with_sharing |
+| Q04 | user who may only view | Looks for *Request Document* on a folder, or on a kind of record they may not change | It is not there | unit and browser, hasty |
 
 ## Files of customers, projects and orders
 
@@ -159,13 +187,28 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | C18 | user | Makes a customer from a quotation, with an address | The folder has the name, not the address | browser, mistakes; unit, record_folders |
 | C22 | user | Confirms an order twice at once, and thirty orders together | One folder each | http, mistakes |
 | C23 | user | Imports customers, one name twice | A folder each | http, mistakes |
-| C24 | user | Moves a file out of the folder of a customer and presses Documents there again | It is there again: the chatter still has the attachment | ✗ known, by hand on 2026-12-24 |
-| C25 | user | Renames a file in the folder of a customer | The chatter keeps the old name | ✗ known, by hand on 2026-12-24 |
+| C24 | user | Moves a file out of the folder of a customer and presses Documents there again | It stays out; the chatter keeps the attachment | unit, files_actions |
+| C25 | user | Renames a file in the folder of a customer | The chatter has the new name | unit, files_actions |
 | S18 | user | Documents on a customer, uploads the same name twice | Two attachments of the customer | browser, screens |
 | B03 | user | A technician finishes a signed work order | The report is in the folder of that order under Work Orders, for who can read the order | unit, attachments and access; by hand with `pan_field_service` on 2026-12-24 |
 | B04 | user | Replaces the content of a record's file | Written in their name, so the app of the record can refuse it, as Field Service does for a signed report | unit, attachments; by hand with `pan_field_service` on 2026-12-24 |
 | B01 | user | Merges two contacts | The files are together | unit, content |
 | B02 | user | Moves a file out of the customer's folder, then the customer is deleted | The file stays | unit, content |
+
+## Other apps
+
+| Id | Who | What | Expected | Covered |
+|---|---|---|---|---|
+| G01 | manager | Switches Purchase on, a file comes on an order | The folder of the order is made with it | unit, apps |
+| G02 | manager | Brings in the earlier files of an app | Newest first, each once | unit, apps |
+| G03 | user | The file of a bill they may not read | Neither file nor name | unit in `pan_documents_account` |
+| G04 | user | A passport in Employees | HR officers only | unit, apps |
+| G05 | user | Create Vendor Bill twice on one file | Refused the second time | unit in `pan_documents_account` |
+| G10 | user | Create Vendor Bill on a file of a bill they cannot open, of another company | Refused, without the name of that bill | unit in `pan_documents_account` |
+| G06 | user | An action that is not on the folder | Refused | unit, file_actions |
+| G07 | user | Adds a file of the chatter to Documents, and the other way | A copy, when they may read both | unit, file_actions |
+| G08 | bookkeeper | Shares a folder with files of bills | Those stay closed | unit in `pan_documents_account` |
+| G09 | manager | An automation rule on new files of a folder | Runs once | unit, file_actions |
 
 ## Mail
 
@@ -178,6 +221,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | E08 | colleague | A file over the limit and one of a type that is not allowed, next to a small one | The small one goes in; a note on the Inbox names the others | unit, mail_in |
 | E05 | colleague | The same mail delivered twice | One file | unit, mail_in |
 | E06 | colleague | A mail without a file | No file, no error | unit, mail_in |
+| E09 | manager | Tags and an activity for what arrives in a folder | On each file; a mail without a file is kept | unit, arrivals |
 | E07 | robot | Bounces and automatic answers in a loop | | ✗ Odoo's mail gateway stops these, not tested here |
 
 ## Preview and phone
@@ -188,7 +232,11 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | S16-S17 | user | Previews HTML and SVG with a script, and opens their address | No script runs | browser, screens |
 | M01 | user | On a phone: chooses a folder, uploads a photo by Scan | It is there | browser, screens |
 | M02 | user | On a phone: files, file, folders, folder, with a long name | Nothing wider than the screen | browser, screens |
-| M03 | user | Preview of Word, Excel, video | | ✗ needs real files and codecs; Odoo's own viewer |
+| M03 | user | Preview of Word, Excel, video | Video, sound, text, PDF and pictures open; Office is for download and says so | browser, files |
+| M04 | user | On a phone, a tablet and a desk: every File Action from the form | The window, the bill or the zip is there | browser, hasty |
+| M05 | user | Two clicks on *Create Vendor Bill* and *Create Task* | One bill, one task | browser, hasty |
+| M06 | user | Types the name of a PDF while the pages come in | The name as typed | browser, hasty |
+| M07 | user | Opens the menu of a card in the trash, an empty section | Only *Download*, *Open*, *Versions*, *Restore*, *Delete Permanently* and the color; the section says it is empty | browser, hasty |
 
 ## Installing and removing
 
@@ -205,6 +253,8 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | I09 | user | Works in another language than Dutch | English where dms has none | ✗ Dutch only |
 | I10 | admin | Installs or upgrades, looks at the home screen | Documents has our icon of now, also where an older one of ours was; one they chose or uploaded stays | unit, menu_icon |
 | I11 | admin | Uninstalls Sales and Project, and installs them again | The folders of the records that are gone go too; new projects and orders get theirs | unit, record_folders; by hand on 2026-12-24 |
+| I14 | user | Uploads sixty files after an update with five thousand files in it | As fast as before the update | unit, setup; by hand on 2026-12-27 |
+| I13 | admin | Updates from 1.10.0 with files made from public attachments | Their content is closed for who has no login | by hand on 2026-12-27 |
 | I12 | admin | Updates from 1.9.1 with a customer folder that has an address in its name | The folder gets the name of the customer | by hand on 2026-12-24 |
 
 I04 is run by hand: install the released version, fill it with

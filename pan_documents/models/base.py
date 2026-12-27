@@ -3,6 +3,7 @@
 from odoo import Command, api, models
 from odoo.exceptions import AccessError, UserError
 
+from .pan_documents_app import QUIET
 from .pan_documents_setup import RECORD_FOLDERS
 
 
@@ -20,6 +21,7 @@ class Base(models.AbstractModel):
             self._name in RECORD_FOLDERS
             and not self.env.context.get("pan_documents_no_folder")
             and not self.env.user.share
+            and self._name not in self.env["pan.documents.app"]._pan_on()["off"]
         ):
             self.env["pan.documents.setup"]._pan_folders_for(records)
         return records
@@ -27,15 +29,29 @@ class Base(models.AbstractModel):
     def write(self, vals):
         spec = RECORD_FOLDERS.get(self._name)
         if not spec or self.env.context.get("pan_documents_no_folder"):
-            return super().write(vals)
+            res = super().write(vals)
+            if not spec and self.ids and not self._name.startswith(QUIET):
+                self._pan_follow(vals)
+            return res
         res = super().write(vals)
         Setup = self.env["pan.documents.setup"]
-        if spec.get("trigger", set()) & set(vals):
+        off = self.env["pan.documents.app"]._pan_on()["off"]
+        if spec.get("trigger", set()) & set(vals) and self._name not in off:
             # A quotation gets its folder when it is confirmed.
             Setup._pan_folders_for(self)
         if spec["names"] & set(vals):
             Setup._pan_rename_folders(self)
         return res
+
+    def _pan_follow(self, vals):
+        """The folder of a record of the other apps has its name, and the files of
+        an entry are in the folder of its journal."""
+        App = self.env["pan.documents.app"]
+        on = App._pan_on()
+        if self._name in on["names"] and on["names"][self._name] & set(vals):
+            self.env["pan.documents.setup"]._pan_rename_folders(self)
+        if on["moves"].get(self._name) in vals:
+            App._pan_file_again(self)
 
     @api.model
     def _pan_check_typed(self, values, now=None):
@@ -103,11 +119,14 @@ class Base(models.AbstractModel):
     def action_pan_documents(self):
         """The Documents button: the record's files, its folder ready."""
         self.ensure_one()
-        if self._name not in RECORD_FOLDERS:
+        App = self.env["pan.documents.app"]
+        if self._name not in RECORD_FOLDERS and self._name not in App._pan_on()["take"]:
             raise UserError(self.env._("Documents has no folder for this record."))
         if self.env.user.share:
             raise AccessError(self.env._("Documents is for internal users."))
         self.check_access("read")
+        if self._name not in RECORD_FOLDERS:
+            return App._pan_open_files(self)
         Setup = self.env["pan.documents.setup"]
         if not Setup._pan_folder_of(self):
             Setup._pan_one_at_a_time(self)

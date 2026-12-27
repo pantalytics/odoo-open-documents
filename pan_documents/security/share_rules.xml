@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <!-- Who has access is for who can open it. Who may change it is in the model. -->
+    <record id="rule_pan_documents_access" model="ir.rule">
+        <field name="name">Documents: access to what one can open</field>
+        <field name="model_id" ref="model_pan_documents_access" />
+        <field name="domain_force">
+            ['|', ('directory_id.permission_read', '=', True), ('file_id.permission_read', '=', True)]
+        </field>
+    </record>
+    <record id="rule_pan_documents_share" model="ir.rule">
+        <field name="name">Documents: one's own Share dialog</field>
+        <field name="model_id" ref="model_pan_documents_share" />
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+    </record>
+    <!-- A request is of who asks. Who can open the folder sees it. -->
+    <record id="rule_pan_documents_request_read" model="ir.rule">
+        <field name="name">Documents: requests in folders one can open</field>
+        <field name="model_id" ref="model_pan_documents_request" />
+        <field name="domain_force">
+            ['|', ('user_id', '=', user.id), ('directory_id.permission_read', '=', True)]
+        </field>
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+    <record id="rule_pan_documents_request_own" model="ir.rule">
+        <field name="name">Documents: one's own requests</field>
+        <field name="model_id" ref="model_pan_documents_request" />
+        <field name="groups" eval="[(4, ref('dms.group_dms_user'))]" />
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False" />
+    </record>
+    <record id="rule_pan_documents_request_manager" model="ir.rule">
+        <field name="name">Documents: a manager changes the requests they can see</field>
+        <field name="model_id" ref="model_pan_documents_request" />
+        <field name="groups" eval="[(4, ref('dms.group_dms_manager'))]" />
+        <field name="domain_force">
+            ['|', ('user_id', '=', user.id), ('directory_id.permission_read', '=', True)]
+        </field>
+        <field name="perm_read" eval="False" />
+    </record>
+</odoo>

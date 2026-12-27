@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="pan_documents.PdfPages">
+        <Dialog title="title" size="'xl'">
+            <div t-if="state.files.length > 1" class="mb-3">
+                <div
+                    t-foreach="state.files"
+                    t-as="file"
+                    t-key="file.id"
+                    class="d-flex align-items-center gap-1 mb-1"
+                >
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-secondary"
+                        title="Move up"
+                        t-att-disabled="file_first"
+                        t-on-click="() => this.onMoveFile(file_index, -1)"
+                    ><i class="fa fa-arrow-up" /></button>
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-secondary"
+                        title="Move down"
+                        t-att-disabled="file_last"
+                        t-on-click="() => this.onMoveFile(file_index, 1)"
+                    ><i class="fa fa-arrow-down" /></button>
+                    <span class="text-truncate" t-out="file.name" />
+                    <span class="text-muted text-nowrap">
+                        <t t-out="file.pages" /> pages
+                    </span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    t-on-click="() => this.cutEvery(0)"
+                >One File</button>
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    t-on-click="() => this.cutEvery(1)"
+                >Every Page</button>
+                <button
+                    t-if="state.files.length > 1"
+                    type="button"
+                    class="btn btn-secondary"
+                    t-on-click="onCutFiles"
+                >Per Original</button>
+                <div class="d-flex align-items-center gap-1">
+                    <button
+                        type="button"
+                        class="btn btn-secondary text-nowrap"
+                        t-on-click="onCutEvery"
+                    >Split After</button>
+                    <input
+                        type="number"
+                        min="1"
+                        class="o_input o_pan_pdf_every"
+                        aria-label="Pages per file"
+                        t-model.number="state.every"
+                    />
+                    <span>pages</span>
+                </div>
+            </div>
+            <div
+                t-foreach="groups"
+                t-as="group"
+                t-key="group.key"
+                class="o_pan_pdf_group border rounded p-2 mb-3"
+            >
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <i class="fa fa-file-pdf-o" />
+                    <input
+                        type="text"
+                        class="o_input flex-grow-1"
+                        aria-label="File name"
+                        t-att-value="group.name"
+                        t-on-input="(ev) => (this.state.names[group.key] = ev.target.value)"
+                    />
+                    <span class="text-muted">.pdf</span>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <div
+                        t-foreach="group.pages"
+                        t-as="page"
+                        t-key="page.key"
+                        class="o_pan_pdf_page border rounded bg-view"
+                        draggable="true"
+                        t-on-dragstart="() => (this.dragged = page)"
+                        t-on-dragover.prevent=""
+                        t-on-drop.prevent="() => this.onDrop(page)"
+                    >
+                        <div class="o_pan_pdf_paper">
+                            <img
+                                t-if="page.image"
+                                t-att-src="page.image"
+                                alt=""
+                                draggable="false"
+                                t-attf-style="transform: rotate({{page.turn}}deg)"
+                            />
+                            <span
+                                t-else=""
+                                class="fs-1 text-muted"
+                                t-attf-style="transform: rotate({{page.turn}}deg)"
+                                t-out="page.page + 1"
+                            />
+                        </div>
+                        <div class="text-center small" t-out="page.page + 1" />
+                        <div class="d-flex justify-content-between">
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-link"
+                                title="Move Back"
+                                t-on-click="() => this.onMove(page, -1)"
+                            ><i class="fa fa-chevron-left" /></button>
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-link"
+                                title="Rotate"
+                                t-on-click="() => this.onTurn(page)"
+                            ><i class="fa fa-repeat" /></button>
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-link"
+                                title="Leave Out"
+                                t-on-click="() => this.onRemove(page)"
+                            ><i class="fa fa-trash" /></button>
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-link"
+                                title="Split Here"
+                                t-att-class="{'text-danger': page.cut}"
+                                t-on-click="() => (page.cut = !page.cut)"
+                            ><i class="fa fa-scissors" /></button>
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-link"
+                                title="Move On"
+                                t-on-click="() => this.onMove(page, 1)"
+                            ><i class="fa fa-chevron-right" /></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-3">
+                <span>Originals</span>
+                <label>
+                    <input
+                        type="radio"
+                        name="originals"
+                        value="keep"
+                        t-model="state.originals"
+                    /> Keep
+                </label>
+                <label>
+                    <input
+                        type="radio"
+                        name="originals"
+                        value="trash"
+                        t-model="state.originals"
+                    /> Move to Trash
+                </label>
+            </div>
+            <t t-set-slot="footer">
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    t-att-disabled="state.busy or !state.pages.length"
+                    t-on-click="onSave"
+                >Save</button>
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    t-on-click="() => this.props.close()"
+                >Discard</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

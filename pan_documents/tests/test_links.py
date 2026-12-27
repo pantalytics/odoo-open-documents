@@ -78,7 +78,9 @@ class LinkCase(DocumentsCase):
 
 class TestLinks(LinkCase):
     def test_a_link_stops_at_a_closed_folder(self):
-        token = token_of(self.shared.with_user(self.reader).get_portal_url())
+        with self.assertRaises(AccessError):  # only who may share it
+            self.shared.with_user(self.reader).get_portal_url()
+        token = token_of(self.shared.get_portal_url())
         public = self.env.ref("base.public_user")
         for folder, dms_file in self.files.items():
             opens = folder in (self.shared, self.open_sub)

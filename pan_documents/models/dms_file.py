@@ -24,6 +24,16 @@ from .languages import office
 _logger = logging.getLogger(__name__)
 
 CONTENT_FIELDS = {"content"}
+# What a second attachment on the same bytes does not take over.
+NOT_SHARED = {
+    "id",
+    "res_model",
+    "res_id",
+    "res_field",
+    "access_token",
+    "public",
+    "pan_left_documents",
+}
 NUMBER = re.compile(r"\(\d+\)$")
 
 
@@ -66,6 +76,7 @@ class DmsFile(models.Model):
             "pan_record_ref",
             "pan_access_group_ids",
             "pan_link_until",
+            "pan_starred",
             "pan_company_id",  # its own check: a manager, or the same
             "activity_ids",
             "activity_summary",
@@ -79,6 +90,8 @@ class DmsFile(models.Model):
             "checksum",
             "content_file",
             "content_binary",
+            "pan_of_model",
+            "pan_of_id",
             "pan_remote_ref",
             "pan_sync_error",
         }
@@ -250,7 +263,7 @@ class DmsFile(models.Model):
         if folder.storage_id.pan_role == "records":
             return False
         if dms_file.access_token and consteq(dms_file.access_token, access_token):
-            return dms_file._pan_link_runs()
+            return dms_file._pan_link_answers()
         token_folder = folder._pan_of_link(access_token)
         return (
             bool(token_folder)
@@ -391,19 +404,18 @@ class DmsFile(models.Model):
 
     def _pan_share_attachment(self, attachment_id, field=None, record=None):
         """The id of a second attachment on the bytes of this one: for `field` of
-        this file, or an ordinary attachment of `record` (model, id)."""
+        this file, or an ordinary attachment of `record` (model, id). Never open
+        to everyone, also when this one is: a file is as open as its folder."""
         res_model, res_id = record or (self._name, self.id)
         columns = ", ".join(
             f'"{name}"'
             for name, stored in self.env["ir.attachment"]._fields.items()
-            if stored.store
-            and stored.column_type
-            and name not in ("id", "res_model", "res_id", "res_field", "access_token")
+            if stored.store and stored.column_type and name not in NOT_SHARED
         )
         self.env.cr.execute(
             f"""
-            INSERT INTO ir_attachment (res_model, res_id, res_field, {columns})
-            SELECT %s, %s, %s, {columns} FROM ir_attachment WHERE id = %s
+            INSERT INTO ir_attachment (res_model, res_id, res_field, public, {columns})
+            SELECT %s, %s, %s, false, {columns} FROM ir_attachment WHERE id = %s
             RETURNING id
             """,
             [res_model, res_id, field, attachment_id],
@@ -421,6 +433,30 @@ class DmsFile(models.Model):
             and folder.res_id
             and attachment.res_model == folder.res_model
             and attachment.res_id == folder.res_id
+        )
+
+    def _pan_own_attachment(self):
+        """Where the content is that was written to this file itself."""
+        self.ensure_one()
+        return (
+            self.env["ir.attachment"]
+            .sudo()
+            .search(
+                [
+                    ("res_model", "=", self._name),
+                    ("res_id", "=", self.id),
+                    ("res_field", "=", "content_file"),
+                ],
+                limit=1,
+            )
+        )
+
+    def _pan_has_own_content(self):
+        """Not only that of the attachment it was made of."""
+        self.ensure_one()
+        return not self._pan_is_of_record() and bool(
+            self._pan_own_attachment()
+            or self.sudo().with_context(bin_size=True).content_binary
         )
 
     def _pan_own_content(self):
@@ -660,7 +696,8 @@ class DmsFile(models.Model):
     @api.model
     def _pan_names_just_added(self, folder_id):
         """The names in a folder now. Uploads into it wait for each other, and
-        this transaction does not see what one that was busy has added since."""
+        this transaction does not see what one that was busy has added since. So
+        the names are read in a transaction that starts after the wait."""
         lock = "SELECT pg_advisory_xact_lock(hashtext('pan_documents.upload'), %s)"
         self.env.cr.execute(lock, [folder_id])
         with self.env.registry.cursor() as cr:

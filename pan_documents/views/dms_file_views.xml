@@ -7,6 +7,15 @@
         <field name="model">dms.file</field>
         <field name="inherit_id" ref="dms.view_dms_file_form" />
         <field name="arch" type="xml">
+            <widget name="web_ribbon" position="before">
+                <widget
+                    name="web_ribbon"
+                    title="Requested"
+                    bg_color="text-bg-warning"
+                    invisible="not pan_requested or not active"
+                />
+                <field name="pan_requested" invisible="1" />
+            </widget>
             <button name="unlock" position="after">
                 <button
                     name="unlock"
@@ -16,13 +25,20 @@
                     invisible="not is_locked or is_lock_editor"
                     confirm="A colleague locked this file. Unlock it anyway?"
                 />
-                <field name="access_token" invisible="1" />
+                <field name="pan_has_link" invisible="1" />
+                <field name="pan_may_share" invisible="1" />
+                <button
+                    name="action_pan_share"
+                    type="object"
+                    string="Share"
+                    invisible="not pan_may_share"
+                />
                 <button
                     name="action_pan_stop_sharing"
                     type="object"
                     string="Stop Sharing"
                     confirm="The link stops working for everyone who has it."
-                    invisible="not access_token or not permission_write"
+                    invisible="not pan_has_link or not permission_write"
                 />
             </button>
             <field name="content" position="attributes">
@@ -49,7 +65,7 @@
                 <field
                     name="pan_link_until"
                     placeholder="No end date"
-                    invisible="not access_token or storage_id_save_type == 'attachment'"
+                    invisible="not pan_has_link or storage_id_save_type == 'attachment'"
                 />
                 <field
                     name="pan_company_id"
@@ -75,7 +91,19 @@
         <field name="arch" type="xml">
             <field name="mimetype" position="after">
                 <field name="pan_url" />
+                <field name="pan_requested" />
             </field>
+            <xpath expr="//t[@t-name='menu']//div[hasclass('o_kanban_manage_actions')]/div[a[@type='edit']]" position="before">
+                <div role="menuitem" t-if="record.permission_write.raw_value">
+                    <a name="action_pan_share" type="object">
+                        <i class="fa fa-share-alt" />
+                        Share
+                    </a>
+                </div>
+            </xpath>
+            <xpath expr="//t[@t-name='card']//field[@name='write_date']" position="before">
+                <span t-if="record.pan_requested.raw_value" class="badge text-bg-warning">Requested</span>
+            </xpath>
             <xpath expr="//a[hasclass('o_kanban_dms_file_preview')]" position="attributes">
                 <attribute name="t-if">!record.pan_url.raw_value</attribute>
             </xpath>
@@ -122,6 +150,11 @@
             </filter>
             <filter name="filter_user" position="after">
                 <filter
+                    string="Shared with Me"
+                    name="filter_shared_with_me"
+                    domain="[('pan_shared_with_me', '=', True)]"
+                />
+                <filter
                     string="Links"
                     name="filter_links"
                     domain="[('pan_url', '!=', False)]"
@@ -140,5 +173,9 @@
                 />
             </filter>
         </field>
+    </record>
+
+    <record id="dms.action_dms_attachment_migrate" model="ir.actions.server">
+        <field name="group_ids" eval="[(4, ref('dms.group_dms_manager'))]" />
     </record>
 </odoo>

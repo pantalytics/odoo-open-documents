@@ -13,10 +13,13 @@ import logging
 
 from odoo.addons.dms.tools.file import unique_name
 from odoo.fields import Command
+from odoo.tools import SQL
+from odoo.tools.sql import table_exists
 
-from . import own_texts
+from . import hooks_files, own_texts
 from .models.dms_file import numbered_name
 from .models.languages import office
+from .models.pan_documents_app import DEFAULTS, KEPT_APPS
 from .models.pan_documents_setup import (
     COMPANY_FOLDERS,
     RECORD_FOLDERS,
@@ -34,6 +37,24 @@ SHARED = """
     JOIN dms_storage s ON s.id = d.storage_id AND s.company_id IS NULL
      AND NOT coalesce(s.inherit_access_from_parent_record, false)
 """
+
+
+ANALYZED = (
+    "dms_directory",
+    "dms_file",
+    "dms_storage",
+    "dms_access_group",
+    "pan_dms_file_access_group_rel",
+)
+
+
+def give_statistics(cr):
+    """PostgreSQL guesses at a table it has never counted, and its own maintenance
+    skips one that stays nearly empty, such as that of *Only for*. With five thousand
+    files that guess made each upload three times as slow (2026-12-27)."""
+    for table in ANALYZED:
+        if table_exists(cr, table):
+            cr.execute(SQL("ANALYZE %s", SQL.identifier(table)))
 
 
 def give_company(cr):
@@ -103,6 +124,7 @@ def post_init_hook(env):
     `_register_hook`), so an app installed later (Sales, Project) gets its
     folder and its Documents button then.
     """
+    give_statistics(env.cr)
     setup = env["pan.documents.setup"].sudo()
     params = env["ir.config_parameter"].sudo()
     kept = json.loads(params.get_param(KEPT) or "{}")
@@ -116,11 +138,13 @@ def post_init_hook(env):
         params.search([("key", "=", KEPT)]).unlink()
         # What was deleted before the uninstall stays deleted. The buttons went
         # with the module.
-        made = {key for key in made if not key.startswith("button:")}
+        made = {key for key in made if not key.startswith(("button:", "app:"))}
     else:
         if made:
             _recognise(env)
             _give_company(env)
+        else:
+            params.set_param(DEFAULTS, "1")
         made = set()
     setup._pan_set_made(made)
     setup._pan_ensure()
@@ -144,9 +168,14 @@ def uninstall_hook(env):
         }
         for model in ROLE_MODELS
     }
+    params = env["ir.config_parameter"]
+    params.set_param(KEPT_APPS, json.dumps(env["pan.documents.app"]._pan_keep_apps()))
+    _end_requests(env)
     _end_links(env)
-    _split_companies(env)
+    kept.update(hooks_files.before(env))
+    twins = _split_companies(env)
     kept["only_for"] = _close_only_for(env)
+    hooks_files.after(env, kept, twins)
     # Closed until a manager opens them again: who reads the folders of records
     # and who may mail files into the Inbox is decided by this module.
     records = env["dms.storage"].search([("pan_role", "=", "records")])
@@ -157,12 +186,23 @@ def uninstall_hook(env):
     env["ir.config_parameter"].set_param(KEPT, json.dumps(kept))
 
 
+def _end_requests(env):
+    """The places of files that did not come: nobody can send them any more."""
+    for one in env["pan.documents.request"].search([("state", "=", "open")]):
+        one._pan_close("cancelled")
+
+
 def _end_links(env):
     """Every link, also of what is archived. What a link leaves closed is
-    decided by this module."""
+    decided by this module. What was shared with somebody in person, or with
+    every colleague, closes too: only this module knows of it."""
+    env["pan.documents.access"].search([]).unlink()
     for model in ("dms.directory", "dms.file"):
         shared = env[model].with_context(active_test=False, pan_provider_echo=True)
         shared.search([("access_token", "!=", False)]).access_token = False
+        shared.search(
+            [("pan_internal_access", "!=", False)]
+        ).pan_internal_access = False
 
 
 def _move(files, folder):
@@ -180,10 +220,11 @@ def _move(files, folder):
 
 
 def _split_companies(env):
-    """What is for one company goes to a storage of that company."""
+    """What is for one company goes to a storage of that company. The folders that
+    were made: {(folder, company): new folder}."""
     companies = env["res.company"].with_context(active_test=False).search([])
     if len(companies) < 2:
-        return
+        return {}
     Directory = env["dms.directory"].with_context(check_name=False)
     File = env["dms.file"].with_context(active_test=False, pan_provider_echo=True)
     twins = {}
@@ -239,6 +280,7 @@ def _split_companies(env):
         for folder in reversed(folders):
             if not (folder.with_context(active_test=False).file_ids):
                 folder.unlink()
+    return twins
 
 
 def _close_only_for(env):
@@ -283,11 +325,13 @@ def _open_again(env, kept):
     for model in ROLE_MODELS:
         for role, record_id in kept[model].items():
             env[model].browse(record_id).exists().pan_role = role
+    env["pan.documents.app"]._pan_find_records()
     records = env["dms.storage"].search([("pan_role", "=", "records")])
     records.inherit_access_from_parent_record = True
     inbox = env["dms.directory"].search([("pan_role", "=", "inbox")])
     if inbox.alias_name and kept["inbox_contact"]:
         inbox.alias_contact = kept["inbox_contact"]
+    hooks_files.versions_back(env, kept)
     for folder_id, group_ids in kept["only_for"].items():
         folder = env["dms.directory"].browse(int(folder_id)).exists()
         groups = env["dms.access.group"].browse(group_ids).exists()
@@ -316,6 +360,7 @@ def _open_again(env, kept):
         folder.invalidate_recordset()
         if not folder.child_directory_ids:
             folder.unlink()
+    hooks_files.back(env, kept)
 
 
 def _recognise(env):
