@@ -79,7 +79,7 @@ class PanDocumentsVersion(models.Model):
         dms_file = self.file_id
         content = self.sudo().with_context(bin_size=False).content
         self.sudo().unlink()
-        dms_file.write({"content": content})
+        dms_file.with_context(pan_restoring=True).write({"content": content})
         return dms_file.action_pan_versions()
 
     def action_pan_delete(self):
@@ -127,16 +127,15 @@ class DmsFile(models.Model):
         """What this file has now, before `binary` takes its place."""
         keep = whole_number(self.env, *VERSIONS)
         dms_file = self.sudo()
-        stored = dms_file.attachment_id or self.env["ir.attachment"].sudo().search(
-            [
-                ("res_model", "=", self._name),
-                ("res_id", "=", self.id),
-                ("res_field", "=", "content_file"),
-            ],
-            limit=1,
-        )
+        # In the order dms reads: a file that was made of an attachment can have content
+        # of its own since.
+        stored = dms_file._pan_own_attachment()
         old = stored or dms_file.with_context(bin_size=False).content_binary
+        if not old:
+            old = stored = dms_file.attachment_id
         checksum = stored.checksum or (old and dms_file.checksum)
+        if self.env.context.get("pan_restoring"):
+            keep = 1  # what a restore replaces is always kept
         if keep <= 0 or not old or checksum == self._get_checksum(binary):
             return
         Version = self.env["pan.documents.version"].sudo()

@@ -3282,3 +3282,9 @@ msgstr "is ontvangen."
 #: model:mail.template,subject:pan_documents.mail_template_shared
 msgid "{{ ctx.get('pan_sender') }} shared {{ ctx.get('pan_name') }}"
 msgstr "{{ ctx.get('pan_sender') }} heeft {{ ctx.get('pan_name') }} gedeeld"
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_names.py:0
+msgid "You cannot group by the path of a folder."
+msgstr "Je kunt niet groeperen op het pad van een map."

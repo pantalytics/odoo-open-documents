@@ -77,9 +77,11 @@ class IrAttachment(models.Model):
         if self.ids and not self.env.context.get("dms_file"):
             self.check_access("unlink")
             files = self.env["dms.file"].sudo().with_context(active_test=False)
-            files.search([("attachment_id", "in", self.ids)]).with_context(
-                dms_file=True
-            ).unlink()
+            files = files.search([("attachment_id", "in", self.ids)])
+            # Changed since in Documents: that is no longer this attachment.
+            own = files.filtered(lambda f: f._pan_has_own_content())
+            own._pan_echo({"attachment_id": False})
+            (files - own).with_context(dms_file=True).unlink()
             # The files are gone: nothing to look for any more.
             self = self.with_context(dms_file=True)
         return super(IrAttachment, self).unlink()

@@ -7,7 +7,8 @@ share would read the name of the folder it is in, and who fills in any id in a
 window reads what it is called. So:
 
 * what a user reads (`pan.documents.reader`) has only the names they may see. The
-  code itself, for a mail, a note or a zip, does not go through there and has all;
+  code itself, for a mail or a note, does not go through there: a file has its name
+  and a folder its own, without those above it;
 * a window (`pan.documents.window`) takes no file or folder one cannot open. What
   is typed in a form is looked at in `base.onchange`.
 """
@@ -122,6 +123,7 @@ class DmsDirectory(models.Model):
                 )
         return shown
 
+    @api.depends("name", "code")
     @api.depends_context("uid", READER)
     def _compute_display_name(self):
         res = super()._compute_display_name()
@@ -130,7 +132,26 @@ class DmsDirectory(models.Model):
             shown = self._pan_shown_names(short)
             for folder in self.filtered(lambda f: f._origin.id in shown):
                 folder.display_name = shown[folder._origin.id]
+        else:
+            # Odoo puts this in a mail, an activity or the note of a move, for people
+            # who may not open the folders above it.
+            for folder in self:
+                code = folder.code
+                folder.display_name = f"[{code}] {folder.name}" if code else folder.name
         return res
+
+    def _pan_no_path(self, spec):
+        """The stored path names folders one cannot open: not to group or list by."""
+        if spec.split(":")[0] == "complete_name" and not self.env.su:
+            raise AccessError(self.env._("You cannot group by the path of a folder."))
+
+    def _read_group_groupby(self, alias, groupby_spec, query):
+        self._pan_no_path(groupby_spec)
+        return super()._read_group_groupby(alias, groupby_spec, query)
+
+    def _read_group_select(self, aggregate_spec, query):
+        self._pan_no_path(aggregate_spec)
+        return super()._read_group_select(aggregate_spec, query)
 
     def _read_format(self, fnames, load="_classic_read"):
         rows = super()._read_format(fnames, load)

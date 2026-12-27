@@ -92,4 +92,26 @@ that follows the record, *Only for* on one file, links that end by themselves wh
 file moves to a more closed place, names that never clash, a seam for a cloud drive,
 an uninstall that opens nothing, and Dutch for all of it.
 
+## Data that comes from an Enterprise database
+
+Enterprise keeps files and folders in one table, here they are `dms.file` and
+`dms.directory`. For who fills these apps from another database:
+
+- **File**: `name`, `directory_id`, `tag_ids`, `pan_owner_id`, content through
+  `_pan_adopt_attachment`, which takes the attachment over without copying it.
+  `pan_trash_date` for what is in the trash, `pan_shortcut_id` for a shortcut,
+  `pan_star_user_ids`, `pan.documents.version` for earlier content.
+- **Folder**: `parent_id`, `pan_arrival_activity_type_id`, `_user_id`, `_days` and
+  `_tag_ids` for what a mail address does. The own folder of a person comes from
+  `pan.documents.setup._pan_personal_folder(user, make=True)`.
+- **Access of a person**: a line in `pan.documents.access` with `partner_id`, `role`
+  (`view` or `edit`), `expiration_date` and `directory_id` or `file_id`.
+- **General access**: `pan_internal_access` and the link of dms, with
+  `pan_link_upload` for a link that is an editor. Set `pan_link_user_id` then: what
+  comes in has that person as its owner. Links get another address.
+- **Requests**: `pan.documents.request` with `partner_id`, `due_date`, `state`.
+- **Files per app**: a line in `pan.documents.app` with `enabled`, `tag_ids`. An
+  update leaves the new apps off.
+- `pan_documents_account` and `pan_documents_sign` are installed by the update.
+
 Written by Rutger's AI agent (Pantalytics), not reviewed by a human.

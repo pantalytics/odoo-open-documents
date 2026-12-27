@@ -435,6 +435,30 @@ class DmsFile(models.Model):
             and attachment.res_id == folder.res_id
         )
 
+    def _pan_own_attachment(self):
+        """Where the content is that was written to this file itself."""
+        self.ensure_one()
+        return (
+            self.env["ir.attachment"]
+            .sudo()
+            .search(
+                [
+                    ("res_model", "=", self._name),
+                    ("res_id", "=", self.id),
+                    ("res_field", "=", "content_file"),
+                ],
+                limit=1,
+            )
+        )
+
+    def _pan_has_own_content(self):
+        """Not only that of the attachment it was made of."""
+        self.ensure_one()
+        return not self._pan_is_of_record() and bool(
+            self._pan_own_attachment()
+            or self.sudo().with_context(bin_size=True).content_binary
+        )
+
     def _pan_own_content(self):
         """Stop pointing at the attachment: the same bytes, of this file. In the
         folder of a record that is an attachment of that record."""

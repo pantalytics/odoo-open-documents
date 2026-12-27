@@ -3184,3 +3184,9 @@ msgstr ""
 #: model:mail.template,subject:pan_documents.mail_template_shared
 msgid "{{ ctx.get('pan_sender') }} shared {{ ctx.get('pan_name') }}"
 msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_names.py:0
+msgid "You cannot group by the path of a folder."
+msgstr ""

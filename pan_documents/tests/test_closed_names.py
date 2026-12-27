@@ -115,13 +115,40 @@ class TestClosedNames(ShareCase):
         short = mine.with_context(directory_short_name=True)
         self.assertEqual(short.read(["parent_id"])[0]["parent_id"][1], "Sub")
 
+    def test_what_odoo_mails_and_groups(self):
+        """A note, an activity and a group name the folder, not those above it."""
+        self.share(self.sub, self.other)
+        name = self.top.name
+        note = self.sub.sudo().message_post(
+            body="Have a look", partner_ids=self.other.partner_id.ids
+        )
+        self.assertEqual(note.record_name, self.sub.name)
+        todo = self.sub.sudo().activity_schedule(
+            "mail.mail_activity_data_todo", user_id=self.other.id
+        )
+        self.assertNotIn(name, todo.res_name)
+        folders = self.env["dms.directory"].with_user(self.other)
+        for groups, totals in (
+            (["complete_name"], ["__count"]),
+            ([], ["complete_name:max"]),
+            (["parent_id.complete_name"], ["__count"]),
+        ):
+            with self.assertRaises(AccessError):
+                folders.formatted_read_group([("id", "=", self.sub.id)], groups, totals)
+        with self.assertRaises(AccessError):
+            self.env["dms.file"].with_user(self.other).formatted_read_group(
+                [], ["directory_id.complete_name"], ["__count"]
+            )
+
     def test_who_can_open_it_reads_the_name(self):
         name = self.top.complete_name
         mine = self.file.with_user(self.editor)
         self.assertEqual(mine.read(["directory_id"])[0]["directory_id"][1], name)
-        self.assertEqual(self.top.with_user(self.editor).display_name, name)
-        # And the code has it for a mail or a note, whoever is at work.
-        self.assertEqual(self.top.with_user(self.other).sudo().display_name, name)
+        self.assertEqual(
+            self.top.with_user(self.editor).name_search("Team")[0][1], name
+        )
+        # The code, for a mail or a note, has the name without the folders above it.
+        self.assertEqual(self.top.with_user(self.other).sudo().display_name, "Team")
 
     def test_the_error_of_debug_mode(self):
         """Odoo names the records in it."""

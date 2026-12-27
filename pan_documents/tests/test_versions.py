@@ -31,6 +31,57 @@ class TestVersions(FilesCase):
         one.pan_version_ids[0].action_pan_delete()
         self.assertEqual([self.text(v) for v in one.pan_version_ids], [b"two"])
 
+    def pointer(self, folder="Pointers"):
+        bill = self.env["res.partner"].create({"name": "Has a file"})
+        attachment = self.env["ir.attachment"].create(
+            {
+                "name": "a.txt",
+                "raw": b"orig",
+                "res_model": bill._name,
+                "res_id": bill.id,
+            }
+        )
+        one = self.env["dms.file"].create(
+            {
+                "name": "a.txt",
+                "directory_id": self.make_folder(folder).id,
+                "attachment_id": attachment.id,
+            }
+        )
+        return one, attachment
+
+    def test_a_file_made_of_an_attachment(self):
+        """2026-12-27: its versions had the attachment, not what people wrote since."""
+        one, _attachment = self.pointer()
+        self.put(one, b"mine")
+        self.put(one, b"theirs")
+        self.assertEqual(
+            [self.text(v) for v in one.pan_version_ids], [b"mine", b"orig"]
+        )
+        one.pan_version_ids[1].action_pan_restore()
+        self.assertEqual(self.text(one), b"orig")
+        self.assertEqual(
+            [self.text(v) for v in one.pan_version_ids], [b"theirs", b"mine"]
+        )
+
+    def test_the_attachment_it_was_made_of_goes(self):
+        one, attachment = self.pointer()
+        same, other = self.pointer("Others")
+        self.put(one, b"mine")
+        (attachment | other).unlink()
+        self.assertFalse(same.exists())
+        self.assertEqual(self.text(one), b"mine")
+        self.assertFalse(one.attachment_id)
+
+    def test_a_restore_keeps_what_was_there(self):
+        """Also when the versions were switched off since."""
+        one = self.make_file(self.make_folder())
+        self.put(one, b"two")
+        self.env["ir.config_parameter"].set_param("pan_documents.versions", "0")
+        one.pan_version_ids.action_pan_restore()
+        self.assertEqual(self.text(one), b"one")
+        self.assertIn(b"two", [self.text(v) for v in one.pan_version_ids])
+
     def test_a_rename_is_no_version(self):
         one = self.make_file(self.make_folder())
         one.name = "b.txt"

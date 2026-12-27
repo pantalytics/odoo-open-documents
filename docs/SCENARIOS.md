@@ -80,6 +80,8 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | N01 | user | 5000 files in a folder: open, search, tree, upload | Under two seconds each | http, folders |
 | N02 | manager | Archives, restores and moves 1200 files in one go | Done | http, folders; unit, names |
 | X12 | user | A file or a folder goes to the trash and comes back | Everything in it goes along and comes back; its name is free in between | unit, trash; browser, files |
+| X15 | user | Writes in a file that points at an attachment (an import, a bill), restores a version, or the attachment is deleted | Every version is what was there, and the file keeps its own content | unit, versions |
+| X16 | portal, colleague | A mail, an activity or a group about a folder they got by a share | The name of that folder, not of those above it | unit, closed_names |
 | T01 | user | Puts a file in the trash that is locked, or that is a folder of a customer | Refused in words | unit, trash |
 | T02 | robot | Empties the trash after the days in the settings | A file that is archived, not in the trash, stays; one that cannot go does not stop the others | unit, trash |
 | T10 | user | Puts a folder in the trash with a file in it that was archived | It goes along: a folder goes with all that is in it, also when the trash is emptied. Restored, the file is archived again | unit, trash |

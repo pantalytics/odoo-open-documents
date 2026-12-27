@@ -238,7 +238,7 @@ Community. Sales, Project and Field Service are used when installed and are not 
 
 ## Uninstalling
 
-Stars, Recent, shares with a person and requests are gone after an uninstall; what is
+Stars, Recent, owners, shares with a person and requests are gone after an uninstall; what is
 in the trash and earlier versions open for managers only.
 
 Uninstalling Documents Pro keeps every storage, folder and file: they
