@@ -99,6 +99,9 @@ class TestShareZip(LinkUploadCase):
         self.assertTrue(mine.pan_zip_check(mine.ids))
         with self.assertRaises(AccessError):
             mine.pan_zip_check((self.file | self.files[self.sub]).ids)
+        self.assertEqual(mine.path_names, "Team.txt")
+        self.assertNotIn('"dms.directory"', mine.path_json)
+        self.assertIn("/Team/Team.txt", self.file.with_user(self.editor).path_names)
         self.assertEqual(mine.pan_file_actions(mine.ids), {"actions": [], "pdf": False})
 
     def test_not_the_place_of_what_did_not_come(self):

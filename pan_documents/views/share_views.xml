@@ -35,11 +35,16 @@
                 <group invisible="not partner_ids or not notify">
                     <field name="message" placeholder="Add a message" />
                 </group>
-                <field name="access_ids" nolabel="1" invisible="not access_ids">
-                    <list editable="bottom" create="0" link="0" unlink="0" delete="0" no_open="1">
+                <field
+                    name="access_ids"
+                    nolabel="1"
+                    invisible="not access_ids"
+                    options="{'link': False, 'unlink': False}"
+                >
+                    <list editable="bottom" create="0" delete="0" no_open="1">
                         <field name="partner_id" readonly="1" />
-                        <field name="role" readonly="not parent.may_edit" />
-                        <field name="expiration_date" />
+                        <field name="role" readonly="not parent.may_edit" width="80px" />
+                        <field name="expiration_date" width="100px" options="{'show_time': false}" />
                         <field name="last_access_date" optional="hide" />
                         <field name="shared_by_id" widget="many2one_avatar_user" optional="hide" />
                         <button name="action_pan_send" type="object" icon="fa-envelope" title="Send Email" />

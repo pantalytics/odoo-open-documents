@@ -83,6 +83,7 @@ class PanDocumentsRequest(models.Model):
             ("received", "Received"),
             ("cancelled", "Cancelled"),
         ],
+        string="Status",
         required=True,
         readonly=True,
         default="draft",

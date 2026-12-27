@@ -74,7 +74,7 @@
                         <h3 class="text-break" t-out="document_request.name" />
                         <dl class="row mb-0">
                             <dt class="col-5 col-sm-4 fw-normal text-muted">Requested by</dt>
-                            <dd class="col-7 col-sm-8">
+                            <dd class="col-7 col-sm-8 text-break">
                                 <t t-out="document_request.user_id.name" />,
                                 <t t-out="document_request.user_id.company_id.name" />
                             </dd>
