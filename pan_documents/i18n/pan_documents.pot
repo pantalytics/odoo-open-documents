@@ -2111,10 +2111,6 @@ msgstr ""
 
 #. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_request__state
-msgid "State"
-msgstr ""
-
-#. module: pan_documents
 #: model_terms:ir.ui.view,arch_db:pan_documents.view_pan_documents_request_search
 msgid "Status"
 msgstr ""

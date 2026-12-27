@@ -278,6 +278,15 @@ const file = (name, text) => ({name, mimeType: "text/plain", buffer: Buffer.from
         await boss.go(`action-dms.action_dms_file/${id}`);
         await boss.page.locator(".o_cp_action_menus button").first().click();
         await boss.page.locator(".o-dropdown--menu .dropdown-item, .o-dropdown--menu .o_menu_item", {hasText: /^\s*Share\s*$/}).click();
+        await boss.page.waitForSelector(".modal .o_field_widget[name=link_access]");
+        const access = boss.page.locator(".modal .o_field_widget[name=link_access]");
+        if (await access.locator("select").count()) {
+            await access.locator("select").selectOption({label: "Viewer"});
+        } else {
+            await access.locator("input").click();
+            await boss.page.locator(".o_select_menu_item", {hasText: "Viewer"}).first().click();
+        }
+        await boss.page.locator(".modal footer button:visible", {hasText: /^\s*Save\s*$/}).click();
         await boss.page.waitForSelector(".modal .o_field_widget[name=share_link]");
         await boss.shot("S22a");
         await boss.page.keyboard.press("Escape");
