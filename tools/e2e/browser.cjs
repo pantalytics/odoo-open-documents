@@ -4,12 +4,12 @@
 const {chromium} = require("playwright");
 const {BASE} = require("./lib.cjs");
 
-async function open(login, {password = login, phone = false} = {}) {
+async function open(login, {password = login, phone = false, width = 1440} = {}) {
     const browser = await chromium.launch();
     const context = await browser.newContext(
         phone
             ? {viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true}
-            : {viewport: {width: 1440, height: 900}}
+            : {viewport: {width, height: 900}}
     );
     const page = await context.newPage();
     const errors = [];

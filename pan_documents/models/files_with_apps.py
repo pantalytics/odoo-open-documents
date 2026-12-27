@@ -33,7 +33,7 @@ class DmsFile(models.Model):
         found = super().pan_file_actions(ids)
         if found["pdf"]:
             folders = files._pan_originals().sudo().directory_id.sudo(self.env.su)
-            found["pdf"] = all(folders.mapped("permission_create"))
+            found["pdf"] = all(folder._pan_may_add() for folder in folders)
         return dict(found, trash=False)
 
     def pan_run_action(self, action_id):

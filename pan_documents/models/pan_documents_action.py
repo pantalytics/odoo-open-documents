@@ -32,6 +32,7 @@ OPTIONAL = [
         "action = records.action_pan_create_product()",
     ),
 ]
+MIGRATE = "dms.action_dms_attachment_migrate"
 
 
 class PanDocumentsAction(models.Model):
@@ -61,6 +62,11 @@ class PanDocumentsAction(models.Model):
         ]
         if actions is not None:
             domain.append(("id", "in", actions.ids))
+        # Not for a folder: it moves the content of files to another storage.
+        migrate = self.env.ref(MIGRATE, raise_if_not_found=False)
+        if migrate:
+            domain.append(("id", "!=", migrate.id))
+            self.sudo().search([("action_id", "=", migrate.id)]).unlink()
         there = self.sudo().search([]).action_id
         self.sudo().create(
             [{"action_id": one.id} for one in Action.search(domain) - there]
@@ -162,7 +168,10 @@ class DmsFile(models.Model):
         return {
             "actions": [{"id": a.id, "name": a.name} for a in actions],
             "pdf": all(kind == "application/pdf" for kind in files.mapped("mimetype"))
-            and all(files.directory_id.mapped("permission_create")),
+            and all(
+                one._pan_may_add()
+                for one in files.sudo().directory_id.sudo(self.env.su)
+            ),
         }
 
     def _pan_folder_actions(self):

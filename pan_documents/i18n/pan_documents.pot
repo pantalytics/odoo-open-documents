@@ -752,12 +752,14 @@ msgstr ""
 #. module: pan_documents
 #. odoo-python
 #: code:addons/pan_documents/models/pan_documents_action.py:0
+#: model:ir.actions.server,name:pan_documents.action_create_lead
 msgid "Create Lead"
 msgstr ""
 
 #. module: pan_documents
 #. odoo-python
 #: code:addons/pan_documents/models/pan_documents_action.py:0
+#: model:ir.actions.server,name:pan_documents.action_create_product
 msgid "Create Product"
 msgstr ""
 
@@ -773,6 +775,7 @@ msgstr ""
 #. module: pan_documents
 #. odoo-python
 #: code:addons/pan_documents/models/pan_documents_action.py:0
+#: model:ir.actions.server,name:pan_documents.action_create_task
 #: model_terms:ir.ui.view,arch_db:pan_documents.view_pan_documents_create_task_form
 msgid "Create Task"
 msgstr ""
@@ -1654,6 +1657,11 @@ msgid "May Share"
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__pan_may_add
+msgid "May add files"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model,name:pan_documents.model_ir_ui_menu
 msgid "Menu"
 msgstr ""
@@ -1831,6 +1839,12 @@ msgid "No preview for this type of file."
 msgstr ""
 
 #. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/sections.esm.js:0
+msgid "No recent files"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields.selection,name:pan_documents.selection__pan_documents_share__link_access__none
 msgid "None"
 msgstr ""
@@ -1850,6 +1864,18 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pan_documents/static/src/js/files_in_folder.esm.js:0
 msgid "Not uploaded. Check your connection and try again."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/sections.esm.js:0
+msgid "Nothing is shared with you"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/sections.esm.js:0
+msgid "Nothing is starred"
 msgstr ""
 
 #. module: pan_documents
@@ -1973,6 +1999,11 @@ msgstr ""
 #. module: pan_documents
 #: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_kanban
 msgid "Open the link"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_share__opened_with
+msgid "Opened With"
 msgstr ""
 
 #. module: pan_documents
@@ -2643,6 +2674,13 @@ msgstr ""
 
 #. module: pan_documents
 #. odoo-python
+#: code:addons/pan_documents/models/dms_sharing.py:0
+#: code:addons/pan_documents/models/pan_documents_access.py:0
+msgid "The end date is in the past."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
 #: code:addons/pan_documents/models/dms_words.py:0
 msgid "The file has a forbidden file extension."
 msgstr ""
@@ -2749,6 +2787,12 @@ msgstr ""
 #. module: pan_documents
 #: model:ir.model.fields,help:pan_documents.field_dms_directory__pan_mail_body
 msgid "The text of the email becomes a file."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/sections.esm.js:0
+msgid "The trash is empty"
 msgstr ""
 
 #. module: pan_documents
@@ -3072,6 +3116,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/pan_documents/models/files_versions.py:0
 msgid "You do not have the right to open this file."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/pan_documents_access.py:0
+msgid "You have access already."
 msgstr ""
 
 #. module: pan_documents

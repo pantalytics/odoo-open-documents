@@ -284,6 +284,13 @@ class DmsSecurityMixin(models.AbstractModel):
         )._pan_mail(message)
         return rows
 
+    @api.model
+    def _pan_check_link_until(self, until):
+        """A link runs up to and including its last day."""
+        today = fields.Date.context_today(self)
+        if not self.env.su and until and fields.Date.to_date(until) < today:
+            raise UserError(self.env._("The end date is in the past."))
+
     def _pan_set_general(
         self, internal=None, link=None, upload=None, until=None, password=None
     ):
@@ -294,6 +301,8 @@ class DmsSecurityMixin(models.AbstractModel):
         """
         self.ensure_one()
         self._pan_check_share("edit" if internal == "edit" or upload else "view")
+        if until:
+            self._pan_check_link_until(until)
         one, vals = self.sudo(), {}
         if internal is not None:
             vals["pan_internal_access"] = internal
@@ -621,6 +630,7 @@ class DmsDirectory(models.Model):
 
     def write(self, vals):
         self._pan_check_place(vals)
+        self._pan_check_link_until(vals.get("pan_link_until"))
         return super().write(vals)
 
     def _get_parent_categories(self, access_token):
@@ -736,6 +746,7 @@ class DmsFile(models.Model):
 
     def write(self, vals):
         self._pan_check_place(vals)
+        self._pan_check_link_until(vals.get("pan_link_until"))
         return super().write(vals)
 
     @api.model_create_multi

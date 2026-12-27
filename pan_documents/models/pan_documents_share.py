@@ -2,12 +2,15 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 """The Share dialog: who has access, one more person, colleagues, the link."""
 
+import json
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Command
 
 from .pan_documents_access import ROLES
 
+GENERAL = ("internal_access", "link_access", "link_until", "has_password")
 REPLACED = ("dms.wizard_dms_directory_share_action", "dms.wizard_dms_file_share_action")
 
 
@@ -35,6 +38,9 @@ class PanDocumentsShare(models.TransientModel):
     link_until = fields.Date(string="Link ends on")
     link_password = fields.Char(string="New Password")
     has_password = fields.Boolean(string="Password")
+    # As it was when the dialog opened: only what is changed in it is written, not
+    # what a colleague changed in the meantime.
+    opened_with = fields.Char()
     share_link = fields.Char(string="Link", compute="_compute_share_link")
 
     def _pan_target(self):
@@ -86,6 +92,9 @@ class PanDocumentsShare(models.TransientModel):
             "link_until": one.pan_link_until,
             "has_password": bool(one.pan_link_password),
         }
+        values["opened_with"] = json.dumps(
+            {name: values[name] for name in GENERAL}, default=str
+        )
         res.update({name: value for name, value in values.items() if name in fields})
         return res
 
@@ -93,6 +102,60 @@ class PanDocumentsShare(models.TransientModel):
     def _onchange_link_password(self):
         if self.link_password:
             self.has_password = True
+
+    def _pan_there(self, vals):
+        """These values without the rows that somebody removed since."""
+        if not vals.get("access_ids"):
+            return vals
+        ids = {
+            number
+            for one in vals["access_ids"]
+            for number in (one[2] if one[0] == Command.SET else [one[1]])
+        }
+        there = set(self.env["pan.documents.access"].browse(ids).exists().ids)
+        rows = []
+        for one in vals["access_ids"]:
+            if one[0] == Command.SET:
+                rows.append(Command.set([i for i in one[2] if i in there]))
+            elif one[1] in there or one[0] in (Command.CREATE, Command.CLEAR):
+                rows.append(one)
+        return dict(vals, access_ids=rows)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        return super().create([self._pan_there(vals) for vals in vals_list])
+
+    def write(self, vals):
+        return super().write(self._pan_there(vals))
+
+    def onchange(self, values, field_names, fields_spec):
+        return super().onchange(self._pan_there(values), field_names, fields_spec)
+
+    def _pan_changes(self):
+        """What this user changed of what every colleague and the link may do."""
+        before = json.loads(self.opened_with or "{}")
+        now = {
+            "internal_access": self.internal_access,
+            "link_access": self.link_access,
+            "link_until": self.link_until and str(self.link_until),
+            "has_password": self.has_password,
+        }
+        changed = {name for name in GENERAL if now[name] != before.get(name, False)}
+        changes = {}
+        if "internal_access" in changed:
+            changes["internal"] = self.internal_access or False
+        if "link_access" in changed:
+            changes["link"] = self.link_access != "none"
+            changes["upload"] = self.link_access == "edit"
+        if "link_until" in changed:
+            changes["until"] = self.link_until
+        if self.link_password:
+            changes["password"] = self.link_password
+        elif "has_password" in changed:
+            if self.has_password:
+                raise UserError(self.env._("Type a password for the link."))
+            changes["password"] = False
+        return changes
 
     def action_share(self):
         self.ensure_one()
@@ -108,31 +171,11 @@ class PanDocumentsShare(models.TransientModel):
                 notify=self.notify,
                 message=self.message,
             )
-        if self.has_password and not (self.link_password or one.pan_link_password):
-            raise UserError(self.env._("Type a password for the link."))
-        password = self.link_password or None
-        if not self.has_password and one.pan_link_password:
-            password = False
-        link = self.link_access != "none"
-        changes = {
-            "internal": self.internal_access or False,
-            "link": link,
-            "upload": self.link_access == "edit",
-            "until": self.link_until,
-            "password": password,
-        }
-        now = {
-            "internal": one.pan_internal_access,
-            "link": bool(had_link),
-            "upload": "pan_link_upload" in one and one.pan_link_upload,
-            "until": one.pan_link_until,
-            "password": None,
-        }
-        changes = {name: value for name, value in changes.items() if value != now[name]}
+        changes = self._pan_changes()
         if changes:
             target._pan_set_general(**changes)
         self.link_password = False
-        if link and not had_link:
+        if self.link_access != "none" and one.access_token and not had_link:
             return target.action_pan_share()
         return {"type": "ir.actions.act_window_close"}
 

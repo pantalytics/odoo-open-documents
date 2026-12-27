@@ -7,10 +7,18 @@ import {ListController} from "@web/views/list/list_controller";
 import {SearchModel} from "@web/search/search_model";
 import {SearchPanel} from "@web/search/search_panel/search_panel";
 import {chosenFolder} from "../js/files_in_folder.esm";
+import {_t} from "@web/core/l10n/translation";
+import {markup} from "@odoo/owl";
 import {patch} from "@web/core/utils/patch";
 
 const PARENT = {"dms.file": "directory_id", "dms.directory": "parent_id"};
 const SECTION = "pan_section";
+const EMPTY = {
+    shared: _t("Nothing is shared with you"),
+    recent: _t("No recent files"),
+    starred: _t("Nothing is starred"),
+    trash: _t("The trash is empty"),
+};
 
 patch(SearchModel.prototype, {
     toggleCategoryValue(sectionId, valueId) {
@@ -45,16 +53,27 @@ patch(SearchPanel.prototype, {
 });
 
 const inMyDrive = () => ({
-    get panMyDrive() {
+    get panSection() {
         const {resModel, domain} = this.props;
-        return Boolean(
-            PARENT[resModel] &&
-                !chosenFolder(this.props) &&
-                (domain || []).find(
-                    (item) =>
-                        Array.isArray(item) && item[0] === SECTION && item[2] === "mine"
-                )
+        if (!PARENT[resModel] || chosenFolder(this.props)) {
+            return null;
+        }
+        const chosen = (domain || []).find(
+            (item) => Array.isArray(item) && item[0] === SECTION
         );
+        return chosen ? chosen[2] : null;
+    },
+
+    get panMyDrive() {
+        return this.panSection === "mine";
+    },
+
+    // Nothing is added in the other sections, so no "add a file" there.
+    get panNoContentHelp() {
+        const text = EMPTY[this.panSection];
+        return text
+            ? markup`<p class="o_view_nocontent_empty_folder">${text}</p>`
+            : this.props.info.noContentHelp;
     },
 
     panMyDriveFolder() {

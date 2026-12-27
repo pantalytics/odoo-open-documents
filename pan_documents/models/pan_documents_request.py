@@ -548,7 +548,9 @@ class IrHttp(models.AbstractModel):
         info = super().session_info()
         if self.env.user.has_group("dms.group_dms_user"):
             models_ = self.env["pan.documents.request"]._pan_record_models()
-            info["pan_documents_request_models"] = sorted(models_)
+            info["pan_documents_request_models"] = sorted(
+                model for model in models_ if self.env[model].has_access("write")
+            )
         return info
 
 
@@ -556,10 +558,22 @@ class IrActionsActions(models.Model):
     _inherit = "ir.actions.actions"
 
     def get_bindings(self, model_name):
-        """Request Document in the Action menu of what has a folder."""
+        """Request Document in the Action menu of what has a folder, for who can
+        put files there. In a folder the form knows: see `request.esm.js`."""
         result = super().get_bindings(model_name)
         models_ = self.env["pan.documents.request"]._pan_record_models()
-        if model_name in models_ and self.env.user.has_group("dms.group_dms_user"):
+        if model_name == "dms.directory":
+            action = self.env.ref(
+                "pan_documents.action_request_in_folder", raise_if_not_found=False
+            )
+            for values in result.get("action", []):
+                if action and values["id"] == action.id:
+                    values["pan_needs"] = "pan_may_add"
+        if (
+            model_name in models_
+            and self.env.user.has_group("dms.group_dms_user")
+            and self.env[model_name].has_access("write")
+        ):
             action = self.env.ref(
                 "pan_documents.action_request_for_record", raise_if_not_found=False
             )

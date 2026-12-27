@@ -20,11 +20,18 @@ export class PanFileActions extends Component {
     static props = {ids: Array, onDone: {type: Function, optional: true}};
 
     setup() {
-        this.orm = useService("orm");
-        this.action = useService("action");
+        // Not useService: on a phone the menu these are in closes on the choice, and
+        // what useService gives a component that is gone never answers.
+        this.orm = this.env.services.orm;
+        this.action = this.env.services.action;
         this.dialog = useService("dialog");
         this.ui = useService("ui");
-        this.state = useState({actions: [], pdf: false, trash: false});
+        this.state = useState({
+            actions: [],
+            pdf: false,
+            trash: false,
+            busy: false,
+        });
         onWillStart(() => this.load(this.props.ids));
         onWillUpdateProps((next) => {
             if (String(next.ids) !== String(this.props.ids)) {
@@ -42,7 +49,24 @@ export class PanFileActions extends Component {
         }
     }
 
-    async run(action) {
+    // One at a time: a second click is not a second bill.
+    async once(work) {
+        if (this.state.busy) {
+            return;
+        }
+        this.state.busy = true;
+        try {
+            await work();
+        } finally {
+            this.state.busy = false;
+        }
+    }
+
+    run(action) {
+        return this.once(() => this.runAction(action));
+    }
+
+    async runAction(action) {
         const next = await this.orm.call("dms.file", "pan_run_action", [
             this.props.ids,
             action.id,
@@ -58,7 +82,11 @@ export class PanFileActions extends Component {
         await this.props.onDone?.();
     }
 
-    async onDownload() {
+    onDownload() {
+        return this.once(() => this.download());
+    }
+
+    async download() {
         const ids = this.props.ids;
         await this.orm.call("dms.file", "pan_zip_check", [ids]);
         this.ui.block();

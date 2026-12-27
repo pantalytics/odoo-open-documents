@@ -75,7 +75,7 @@
                         class="o_input flex-grow-1"
                         aria-label="File name"
                         t-att-value="group.name"
-                        t-on-change="(ev) => (this.state.names[group.key] = ev.target.value)"
+                        t-on-input="(ev) => (this.state.names[group.key] = ev.target.value)"
                     />
                     <span class="text-muted">.pdf</span>
                 </div>

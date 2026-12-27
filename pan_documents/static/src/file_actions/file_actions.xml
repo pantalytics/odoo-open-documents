@@ -9,12 +9,17 @@
                     t-key="action.id"
                     type="button"
                     class="btn btn-secondary"
+                    t-att-disabled="state.busy"
                     t-on-click="() => this.run(action)"
                     t-out="action.name"
                 />
             </t>
             <Dropdown>
-                <button type="button" class="btn btn-secondary text-nowrap">
+                <button
+                    type="button"
+                    class="btn btn-secondary text-nowrap"
+                    t-att-disabled="state.busy"
+                >
                     <i class="fa fa-bolt me-1" />File Actions
                 </button>
                 <t t-set-slot="content">

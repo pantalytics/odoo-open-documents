@@ -174,4 +174,8 @@
             </filter>
         </field>
     </record>
+
+    <record id="dms.action_dms_attachment_migrate" model="ir.actions.server">
+        <field name="group_ids" eval="[(4, ref('dms.group_dms_manager'))]" />
+    </record>
 </odoo>

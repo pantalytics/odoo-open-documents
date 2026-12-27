@@ -20,4 +20,15 @@
             </t>
         </xpath>
     </t>
+
+    <t t-inherit="web.KanbanView" t-inherit-mode="extension">
+        <xpath expr="//t[@noContentHelp]" position="attributes">
+            <attribute name="noContentHelp">panNoContentHelp</attribute>
+        </xpath>
+    </t>
+    <t t-inherit="web.ListView" t-inherit-mode="extension">
+        <xpath expr="//t[@noContentHelp]" position="attributes">
+            <attribute name="noContentHelp">panNoContentHelp</attribute>
+        </xpath>
+    </t>
 </templates>

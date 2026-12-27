@@ -9,6 +9,7 @@
             <form string="Share">
                 <field name="directory_id" invisible="1" />
                 <field name="file_id" invisible="1" />
+                <field name="opened_with" invisible="1" />
                 <field name="may_edit" invisible="1" />
                 <field name="may_open_to_all" invisible="1" />
                 <group>

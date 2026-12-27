@@ -3,6 +3,7 @@
 // Ask somebody for a file that belongs to this record.
 
 import {Chatter} from "@mail/chatter/web_portal/chatter";
+import {FormController} from "@web/views/form/form_controller";
 import {patch} from "@web/core/utils/patch";
 import {session} from "@web/session";
 import {useService} from "@web/core/utils/hooks";
@@ -23,5 +24,19 @@ patch(Chatter.prototype, {
         this.panAction.doAction("pan_documents.action_request_for_record", {
             additionalContext: {active_model: model, active_id: id},
         });
+    },
+});
+
+// Request Document on a folder is for who can add files there.
+patch(FormController.prototype, {
+    get actionMenuItems() {
+        const items = super.actionMenuItems;
+        const {data} = this.model.root;
+        return {
+            ...items,
+            action: items.action.filter(
+                ({pan_needs: right}) => !right || !(right in data) || data[right]
+            ),
+        };
     },
 });

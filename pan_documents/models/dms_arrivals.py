@@ -54,6 +54,8 @@ class DmsDirectory(models.Model):
         "Uploads by Link since", copy=False, readonly=True, groups=fields.NO_ACCESS
     )
 
+    pan_may_add = fields.Boolean("May add files", compute="_compute_pan_may_add")
+
     @property
     def _pan_follow_fields(self):
         return super()._pan_follow_fields | {"pan_uploads", "pan_uploads_since"}
@@ -81,6 +83,23 @@ class DmsDirectory(models.Model):
         if not shared.pan_link_upload:
             return None
         return Right(partner, self._pan_first_colleague(shared.pan_link_user_id))
+
+    def _pan_may_add(self):
+        """Whether this user may put a file in this folder. `permission_create` of a
+        folder is about the folder itself: whether one may make it where it is."""
+        self.ensure_one()
+        if self.env.su:
+            return True
+        if self._pan_of_record():
+            return self.has_access("read") and self.has_access("create")
+        trashed = self.sudo().pan_trash_date
+        return not trashed and bool(self._pan_upload_right_of_user())
+
+    @api.depends_context("uid")
+    def _compute_pan_may_add(self):
+        for folder in self:
+            real = folder._origin.sudo(False)
+            folder.pan_may_add = bool(real) and real._pan_may_add()
 
     def _pan_upload_right_of_user(self):
         user = self.env.user

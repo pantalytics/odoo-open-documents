@@ -154,6 +154,9 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | L30 | manager, visitor | A password on a link | Nothing opens, downloads or zips before it; after ten wrong ones it waits fifteen minutes | unit, share and share_zip |
 | L31 | visitor | Uploads through a link | Added, never over another file; the owner is who shared; a limit a day | unit, link_upload |
 | L40 | visitor | Eight uploads at once through one link, at the limit of a day | Never over the limit; deleting what came in makes no room | unit, link_upload and two_at_once; by hand with eight connections |
+| L41 | user | Saves a Share window that is open since before a colleague made, changed or ended the link, opened it to colleagues or took somebody out | Only what they changed themselves is written | unit, hasty; browser, hasty |
+| L42 | user | Gives an end date in the past, or shares with themselves | Refused in words | unit, hasty |
+| L43 | visitor | Opens a link that ended, a wrong one, or one with another number, of a page, a file, a zip | *This link has ended.*, the same whether or not it exists; without a link one is asked to log in | unit, hasty; browser, hasty |
 | L36 | editor | Shares a file with one person until a date | That person only, closed after it | unit, share |
 | L37 | visitor | Downloads all of a shared folder | Exactly what the pages show | http, share_zip |
 | L38 | user who only reads | Asks for a link over RPC | Refused; links that are there keep working | unit, files_with_sharing |
@@ -161,6 +164,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | Q01 | user | Asks a customer for a file, also from the chatter | A mail with a link, a reminder, and the file in its place | unit, requests |
 | Q02 | visitor | Tries to open something else with the link of a request, or sends twice | Closed | unit, requests |
 | Q03 | user | Empties the trash with the place of an open request in it | The request is cancelled | unit, files_with_sharing |
+| Q04 | user who may only view | Looks for *Request Document* on a folder, or on a kind of record they may not change | It is not there | unit and browser, hasty |
 
 ## Files of customers, projects and orders
 
@@ -227,6 +231,10 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | M01 | user | On a phone: chooses a folder, uploads a photo by Scan | It is there | browser, screens |
 | M02 | user | On a phone: files, file, folders, folder, with a long name | Nothing wider than the screen | browser, screens |
 | M03 | user | Preview of Word, Excel, video | Video, sound, text, PDF and pictures open; Office is for download and says so | browser, files |
+| M04 | user | On a phone, a tablet and a desk: every File Action from the form | The window, the bill or the zip is there | browser, hasty |
+| M05 | user | Two clicks on *Create Vendor Bill* and *Create Task* | One bill, one task | browser, hasty |
+| M06 | user | Types the name of a PDF while the pages come in | The name as typed | browser, hasty |
+| M07 | user | Opens the menu of a card in the trash, an empty section | Only *Download*, *Open*, *Versions*, *Restore*, *Delete Permanently* and the color; the section says it is empty | browser, hasty |
 
 ## Installing and removing
 

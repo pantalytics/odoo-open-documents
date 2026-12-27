@@ -26,6 +26,18 @@
             >
                 <attribute name="t-if" add="!record.pan_trash_date.raw_value" separator=" and " />
             </xpath>
+            <xpath expr="//a[@name='lock']/.." position="attributes">
+                <attribute name="t-if" add="!record.pan_trash_date.raw_value" separator=" and " />
+            </xpath>
+            <xpath expr="//a[@name='unlock']/.." position="attributes">
+                <attribute name="t-if" add="!record.pan_trash_date.raw_value" separator=" and " />
+            </xpath>
+            <xpath expr="//a[@name='action_pan_share']/.." position="attributes">
+                <attribute name="t-if" add="!record.pan_trash_date.raw_value" separator=" and " />
+            </xpath>
+            <xpath expr="//a[@type='edit']/.." position="attributes">
+                <attribute name="t-if" add="!record.pan_trash_date.raw_value" separator=" and " />
+            </xpath>
             <xpath expr="//a[@type='delete']/.." position="before">
                 <div role="menuitem" t-if="record.permission_write.raw_value and !record.pan_trash_date.raw_value and (!record.is_locked.raw_value or record.is_lock_editor.raw_value)">
                     <a name="action_pan_rename" type="object"><i class="fa fa-i-cursor" /> Rename</a>
@@ -293,6 +305,12 @@
                 <field name="pan_trash_date" />
                 <field name="pan_can_trash" />
             </field>
+            <xpath expr="//a[@name='action_pan_share']/.." position="attributes">
+                <attribute name="t-if" add="!record.pan_trash_date.raw_value" separator=" and " />
+            </xpath>
+            <xpath expr="//a[@type='edit']/.." position="attributes">
+                <attribute name="t-if" add="!record.pan_trash_date.raw_value" separator=" and " />
+            </xpath>
             <xpath expr="//a[@type='delete']/.." position="before">
                 <div role="menuitem" t-if="record.permission_write.raw_value and !record.pan_trash_date.raw_value">
                     <a name="action_pan_rename" type="object"><i class="fa fa-i-cursor" /> Rename</a>
@@ -329,6 +347,7 @@
         <field name="arch" type="xml">
             <header position="inside">
                 <field name="active" invisible="1" />
+                <field name="pan_may_add" invisible="1" />
                 <field name="pan_trash_date" invisible="1" />
                 <button
                     name="action_pan_restore"

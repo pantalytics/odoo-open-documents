@@ -69,10 +69,33 @@ class PanDocumentsShare(PanDocumentsPortal, PanDocumentsDownload):
     def pan_unlock_link(self, access_token=None, password=None, **kw):
         shared = self._pan_shared_by(access_token)
         if not shared:
-            return request.redirect("/")
+            return self._pan_ended_page()
         if shared._pan_link_locked() and not shared._pan_try_password(password):
             return self._pan_password_page(access_token, wrong=True)
         return request.redirect(f"{shared.access_url}?access_token={access_token}")
+
+    # -- a link that opens nothing -----------------------------------------
+
+    def _pan_ended_page(self):
+        """The same for a link that ended, a wrong one and something that never was:
+        what is there is not told."""
+        values = {"ended": True, "page_name": "pan_request"}
+        response = request.render("pan_documents.portal_document_request", values)
+        response.status_code = 404
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    def _pan_not_open(self, model, res_id, access_token=None):
+        """What a visitor gets who cannot open this, or None when they can. Odoo's
+        own page for it has the names of the model and of the groups."""
+        item = request.env[model].browse(res_id)
+        there = item.sudo().exists().filtered(lambda one: not one.pan_trash_date)
+        if access_token:
+            opens = there and there.check_access_token(access_token)
+            return None if opens else self._pan_ended_page()
+        if there and item.has_access("read"):
+            return None
+        return request.redirect("/my")
 
     # -- pages -------------------------------------------------------------
 
@@ -93,6 +116,9 @@ class PanDocumentsShare(PanDocumentsPortal, PanDocumentsDownload):
     def portal_my_dms_directory(self, dms_directory_id=False, access_token=None, **kw):
         if self._pan_locked_link(access_token):
             return self._pan_password_page(access_token)
+        closed = self._pan_not_open("dms.directory", dms_directory_id, access_token)
+        if closed:
+            return closed
         response = super().portal_my_dms_directory(
             dms_directory_id=dms_directory_id, access_token=access_token, **kw
         )
@@ -108,6 +134,9 @@ class PanDocumentsShare(PanDocumentsPortal, PanDocumentsDownload):
     def portal_my_dms_file_download(self, dms_file_id, access_token=None, **kw):
         if self._pan_locked_link(access_token):
             return self._pan_password_page(access_token)
+        closed = self._pan_not_open("dms.file", dms_file_id, access_token)
+        if closed:
+            return closed
         return super().portal_my_dms_file_download(
             dms_file_id, access_token=access_token, **kw
         )
@@ -116,6 +145,9 @@ class PanDocumentsShare(PanDocumentsPortal, PanDocumentsDownload):
     def portal_my_dms_directory_zip(self, dms_directory_id, access_token=None, **kw):
         if self._pan_locked_link(access_token):
             return self._pan_password_page(access_token)
+        closed = self._pan_not_open("dms.directory", dms_directory_id, access_token)
+        if closed:
+            return closed
         return super().portal_my_dms_directory_zip(
             dms_directory_id, access_token=access_token, **kw
         )
@@ -130,6 +162,9 @@ class PanDocumentsShare(PanDocumentsPortal, PanDocumentsDownload):
     def pan_upload(self, dms_directory_id, access_token=None, **kw):
         if self._pan_locked_link(access_token):
             return self._pan_password_page(access_token)
+        closed = self._pan_not_open("dms.directory", dms_directory_id, access_token)
+        if closed:
+            return closed
         folder = request.env["dms.directory"].browse(dms_directory_id)
         right = folder._pan_upload_right(access_token)
         if not right:

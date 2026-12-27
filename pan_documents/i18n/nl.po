@@ -787,12 +787,14 @@ msgstr "Activiteit maken"
 #. module: pan_documents
 #. odoo-python
 #: code:addons/pan_documents/models/pan_documents_action.py:0
+#: model:ir.actions.server,name:pan_documents.action_create_lead
 msgid "Create Lead"
 msgstr "Lead maken"
 
 #. module: pan_documents
 #. odoo-python
 #: code:addons/pan_documents/models/pan_documents_action.py:0
+#: model:ir.actions.server,name:pan_documents.action_create_product
 msgid "Create Product"
 msgstr "Product maken"
 
@@ -808,6 +810,7 @@ msgstr "Snelkoppeling maken"
 #. module: pan_documents
 #. odoo-python
 #: code:addons/pan_documents/models/pan_documents_action.py:0
+#: model:ir.actions.server,name:pan_documents.action_create_task
 #: model_terms:ir.ui.view,arch_db:pan_documents.view_pan_documents_create_task_form
 msgid "Create Task"
 msgstr "Taak maken"
@@ -1699,6 +1702,11 @@ msgid "May Share"
 msgstr "Mag delen"
 
 #. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__pan_may_add
+msgid "May add files"
+msgstr "Mag bestanden toevoegen"
+
+#. module: pan_documents
 #: model:ir.model,name:pan_documents.model_ir_ui_menu
 msgid "Menu"
 msgstr "Menu"
@@ -1878,6 +1886,12 @@ msgid "No preview for this type of file."
 msgstr "Geen voorbeeld voor dit type bestand."
 
 #. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/sections.esm.js:0
+msgid "No recent files"
+msgstr "Geen recente bestanden"
+
+#. module: pan_documents
 #: model:ir.model.fields.selection,name:pan_documents.selection__pan_documents_share__link_access__none
 msgid "None"
 msgstr "Geen"
@@ -1898,6 +1912,18 @@ msgstr "Niet in Documenten: %(name)s (%(why)s)."
 #: code:addons/pan_documents/static/src/js/files_in_folder.esm.js:0
 msgid "Not uploaded. Check your connection and try again."
 msgstr "Niet geüpload. Controleer je verbinding en probeer het opnieuw."
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/sections.esm.js:0
+msgid "Nothing is shared with you"
+msgstr "Er is niets met je gedeeld"
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/sections.esm.js:0
+msgid "Nothing is starred"
+msgstr "Niets met een ster"
 
 #. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_request__message_needaction_counter
@@ -2031,6 +2057,11 @@ msgstr "Open"
 #: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_kanban
 msgid "Open the link"
 msgstr "Open de link"
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_share__opened_with
+msgid "Opened With"
+msgstr "Geopend met"
 
 #. module: pan_documents
 #: model:ir.model.fields,help:pan_documents.field_dms_directory__alias_force_thread_id
@@ -2720,6 +2751,13 @@ msgstr "Deze naam kan niet voor een map."
 
 #. module: pan_documents
 #. odoo-python
+#: code:addons/pan_documents/models/dms_sharing.py:0
+#: code:addons/pan_documents/models/pan_documents_access.py:0
+msgid "The end date is in the past."
+msgstr "De einddatum ligt in het verleden."
+
+#. module: pan_documents
+#. odoo-python
 #: code:addons/pan_documents/models/dms_words.py:0
 msgid "The file has a forbidden file extension."
 msgstr "Dit type bestand is niet toegestaan."
@@ -2839,6 +2877,12 @@ msgstr ""
 #: model:ir.model.fields,help:pan_documents.field_dms_directory__pan_mail_body
 msgid "The text of the email becomes a file."
 msgstr "De tekst van de e-mail wordt een bestand."
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/sections.esm.js:0
+msgid "The trash is empty"
+msgstr "De prullenbak is leeg"
 
 #. module: pan_documents
 #. odoo-python
@@ -3171,6 +3215,12 @@ msgstr "Je hebt geen rechten om dit bestand of deze map te openen."
 #: code:addons/pan_documents/models/files_versions.py:0
 msgid "You do not have the right to open this file."
 msgstr "Je hebt geen recht om dit bestand te openen."
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/pan_documents_access.py:0
+msgid "You have access already."
+msgstr "Je hebt al toegang."
 
 #. module: pan_documents
 #: model_terms:ir.ui.view,arch_db:pan_documents.view_pan_documents_request_form

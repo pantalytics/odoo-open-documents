@@ -258,7 +258,9 @@ class TestLinkPassword(LinkUploadCase):
 
     def test_an_unknown_link(self):
         for key in ("wrong", "", "a\0b"):
-            self.assertEqual(self.unlock(key, "x").status_code, 200)
+            got = self.unlock(key, "x")
+            self.assertEqual(got.status_code, 404)
+            self.assertIn("This link has ended.", got.text)
 
     def test_a_personal_link_asks_nothing(self):
         self.general(self.file, link=True, password="s3cret")

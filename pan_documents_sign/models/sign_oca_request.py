@@ -45,8 +45,7 @@ class SignOcaRequest(models.Model):
                 return False
             record = self.env[source.pan_of_model].sudo().browse(source.pan_of_id)
             return bool(record.exists()) and record.with_user(user).has_access("write")
-        folder = source.directory_id.with_user(user)
-        return folder.has_access("read") and folder.has_access("create")
+        return source.directory_id.with_user(user)._pan_may_add()
 
     def _pan_finalize(self):
         """The signed copy goes in the folder the file is in now."""

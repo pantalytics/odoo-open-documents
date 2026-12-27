@@ -177,10 +177,19 @@ const {world} = require("./people.cjs");
         const k = await token("dms.directory", folder);
         const own = await token("dms.file", id);
         const opens = async () => [(await download(id, k)).text === "until", (await download(id, own)).text === "until", (await page(folder, k)).text.includes("until.txt")].join();
+        // A day that is over is refused on the screens: here time went by.
+        const until_ = async (model, record, date) => {
+            const [kind] = await admin.call("ir.model", "search", [[["model", "=", model]]]);
+            const value = date ? `'${date}'` : "False";
+            const code = `env['${model}'].sudo().browse(${record}).write({'pan_link_until': ${value}})`;
+            const action = await admin.create("ir.actions.server", {name: `Until ${RUN}`, model_id: kind, state: "code", code});
+            await admin.call("ir.actions.server", "run", [[action]]);
+            await admin.call("ir.actions.server", "unlink", [[action]]);
+        };
         const said = [];
         for (const [f, d] of [[day(0), day(0)], [day(-1), false], [false, day(-1)], [false, false]]) {
-            await admin.call("dms.directory", "write", [[folder], {pan_link_until: f}]);
-            await admin.call("dms.file", "write", [[id], {pan_link_until: d}]);
+            await until_("dms.directory", folder, f);
+            await until_("dms.file", id, d);
             said.push(await opens());
         }
         const want = ["true,true,true", "false,true,false", "true,false,true", "true,true,true"];

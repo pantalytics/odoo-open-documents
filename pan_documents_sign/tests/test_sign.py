@@ -90,6 +90,30 @@ class TestSign(TransactionCase):
         with self.assertRaises(AccessError):
             request.with_user(self.sender).pan_filed_by_id = self.sender
 
+    def test_nor_who_adds_files_only_above_it(self):
+        """The right to make a folder is of the folder above it."""
+        views = self.env["dms.access.group"].create(
+            {
+                "name": "Views",
+                "explicit_user_ids": [(6, 0, self.sender.ids)],
+            }
+        )
+        below = self.env["dms.directory"].create(
+            {
+                "name": "Below",
+                "parent_id": self.folder.id,
+                "inherit_group_ids": False,
+                "group_ids": [(6, 0, views.ids)],
+            }
+        )
+        self.file.directory_id = below
+        self.env.flush_all()
+        self.assertTrue(below.with_user(self.sender).has_access("create"))
+        request = self.signed(self.file)
+        self.assertFalse(request.pan_filed_by_id)
+        self.finish(request)
+        self.assertEqual(below.file_ids, self.file)
+
     def test_nor_in_a_folder_it_went_to_since(self):
         request = self.signed(self.file)
         self.assertEqual(request.pan_filed_by_id, self.sender)

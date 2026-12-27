@@ -102,7 +102,10 @@ class PanDocumentsAccess(models.Model):
                     raise UserError(self.env._("Choose what to share."))
                 partner = self.env["res.partner"].browse(vals["partner_id"] or [])
                 partner.check_access("read")
+                self._pan_check_until(vals["expiration_date"])
                 target._pan_check_share(vals["role"])
+                if partner == self.env.user.partner_id:
+                    raise UserError(self.env._("You have access already."))
                 target._pan_check_share_with(partner, vals["role"])
             out.append(dict(vals, access_token=str(uuid.uuid4())))
         rows = super(PanDocumentsAccess, self.sudo()).create(out)
@@ -116,6 +119,7 @@ class PanDocumentsAccess(models.Model):
             raise AccessError(
                 self.env._("Only the role and the end date can be changed.")
             )
+        self._pan_check_until(vals.get("expiration_date"))
         for row in self:
             target = row._pan_target()
             role = vals.get("role") or row.role
@@ -128,6 +132,11 @@ class PanDocumentsAccess(models.Model):
             for row in self:
                 row._pan_target()._pan_check_share("view")
         return super(PanDocumentsAccess, self.sudo()).unlink()
+
+    @api.model
+    def _pan_check_until(self, until):
+        if until and fields.Datetime.to_datetime(until) <= fields.Datetime.now():
+            raise UserError(self.env._("The end date is in the past."))
 
     @api.model
     def _pan_give(self, target, partner, role, until=False):

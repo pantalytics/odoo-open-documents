@@ -14,6 +14,7 @@ from . import test_files_with_sharing
 from . import test_follows
 from . import test_forms
 from . import test_link_upload
+from . import test_hasty
 from . import test_links
 from . import test_mail_in
 from . import test_menu_icon
