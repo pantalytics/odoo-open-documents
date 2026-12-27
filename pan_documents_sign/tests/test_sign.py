@@ -69,6 +69,24 @@ class TestSign(TransactionCase):
         request._pan_finalize()
         self.assertEqual(len(self.folder.file_ids), 2)
 
+    def test_the_folder_is_in_the_trash_by_then(self):
+        """Signing goes on; the copy is with the file and in no list."""
+        action = self.file.with_user(self.sender).action_pan_request_signature()
+        self.env["pan.sign.send"].browse(action["res_id"]).action_send()
+        request = self.env["sign.oca.request"].search(
+            [("record_ref", "=", f"dms.file,{self.file.id}")]
+        )
+        self.folder.action_pan_trash()
+        request.signer_ids.signed_on = "2026-01-01"
+        request.state = "2_signed"
+        request._pan_finalize()
+        everything = self.env["dms.file"].with_context(active_test=False)
+        inside = everything.search([("directory_id", "=", self.folder.id)])
+        self.assertEqual(inside, self.file)
+        self.assertEqual(
+            self.file.message_ids.attachment_ids.mapped("name"), ["lease (signed).pdf"]
+        )
+
     def test_one_pdf(self):
         text = self.env["dms.file"].create(
             {

@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20261223\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 06:45+0000\n"
-"PO-Revision-Date: 2026-12-27 06:45+0000\n"
+"POT-Creation-Date: 2026-12-27 07:18+0000\n"
+"PO-Revision-Date: 2026-12-27 07:18+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -62,6 +62,7 @@ msgstr ""
 #. module: pan_documents
 #. odoo-python
 #: code:addons/pan_documents/models/dms_directory.py:0
+#: code:addons/pan_documents/models/files_trash.py:0
 msgid "%s holds files or folders you cannot open, so you cannot delete it."
 msgstr ""
 
@@ -69,6 +70,13 @@ msgstr ""
 #. odoo-python
 #: code:addons/pan_documents/models/pan_documents_chatter.py:0
 msgid "%s is a link, not a file. Insert it as a link."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_shortcut.py:0
+#: code:addons/pan_documents/models/files_with_apps.py:0
+msgid "%s is in the trash."
 msgstr ""
 
 #. module: pan_documents
@@ -93,7 +101,14 @@ msgstr ""
 
 #. module: pan_documents
 #. odoo-python
+#: code:addons/pan_documents/models/files_trash.py:0
+msgid "%s is someone's own folder: it stays."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
 #: code:addons/pan_documents/models/dms_directory.py:0
+#: code:addons/pan_documents/models/files_trash.py:0
 msgid ""
 "%s is the folder of a customer, project or order: it stays where it is."
 msgstr ""
@@ -105,8 +120,54 @@ msgid ".pdf"
 msgstr ""
 
 #. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_kanban_files
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_kanban_files
+msgid "<i class=\"fa fa-clone\"/> Duplicate"
+msgstr ""
+
+#. module: pan_documents
 #: model_terms:ir.ui.view,arch_db:pan_documents.portal_my_dms_zip
 msgid "<i class=\"fa fa-download\"/> Download All"
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_kanban_files
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_kanban_files
+msgid "<i class=\"fa fa-folder-open-o\"/> Move"
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_kanban_files
+msgid "<i class=\"fa fa-history\"/> Versions"
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_kanban_files
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_kanban_files
+msgid "<i class=\"fa fa-i-cursor\"/> Rename"
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_kanban_files
+msgid "<i class=\"fa fa-share\"/> Create Shortcut"
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_kanban_files
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_kanban_files
+msgid "<i class=\"fa fa-trash-o\"/> Delete Permanently"
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_kanban_files
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_kanban_files
+msgid "<i class=\"fa fa-trash-o\"/> Move to Trash"
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_kanban_files
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_kanban_files
+msgid "<i class=\"fa fa-undo\"/> Restore"
 msgstr ""
 
 #. module: pan_documents
@@ -182,6 +243,13 @@ msgid "A root directory has to have a storage."
 msgstr ""
 
 #. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_folder_wizard.py:0
+#: code:addons/pan_documents/models/files_shortcut.py:0
+msgid "A shortcut points to a file."
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields,help:pan_documents.field_dms_file__pan_url
 msgid "A web address kept between the files, instead of a file."
 msgstr ""
@@ -215,6 +283,11 @@ msgstr ""
 #. module: pan_documents
 #: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_form_actions
 msgid "Actions on Files"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__active
+msgid "Active"
 msgstr ""
 
 #. module: pan_documents
@@ -280,6 +353,12 @@ msgid "Aliased Model"
 msgstr ""
 
 #. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/new_version.xml:0
+msgid "Already in this folder"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_app__name
 msgid "App"
 msgstr ""
@@ -301,9 +380,8 @@ msgid "Apps"
 msgstr ""
 
 #. module: pan_documents
-#. odoo-javascript
-#: code:addons/pan_documents/static/src/pdf_pages/pdf_pages.xml:0
-msgid "Archive"
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_trash_archived
+msgid "Archived before the trash"
 msgstr ""
 
 #. module: pan_documents
@@ -341,8 +419,31 @@ msgid "Bring In Earlier Files"
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__can_change
+msgid "Can Change"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/new_version.xml:0
+#: model_terms:ir.ui.view,arch_db:pan_documents.wizard_folder_form
+msgid "Cancel"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__checksum
+msgid "Checksum"
+msgstr ""
+
+#. module: pan_documents
 #: model_terms:ir.ui.view,arch_db:pan_documents.res_config_settings_view_form
 msgid "Choose Apps"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_folder_wizard.py:0
+msgid "Choose a file or a folder first."
 msgstr ""
 
 #. module: pan_documents
@@ -362,6 +463,11 @@ msgstr ""
 #: code:addons/pan_documents/models/dms_file.py:0
 msgid ""
 "Choose the folder of one customer, project or order: files go in there."
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_versions
+msgid "Close"
 msgstr ""
 
 #. module: pan_documents
@@ -393,6 +499,11 @@ msgid "Complete directories"
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model,name:pan_documents.model_res_config_settings
+msgid "Config Settings"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_partner_id
 #: model_terms:ir.ui.view,arch_db:pan_documents.search_dms_file
 msgid "Contact"
@@ -406,6 +517,7 @@ msgstr ""
 
 #. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_dms_file__content
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__content
 msgid "Content"
 msgstr ""
 
@@ -421,6 +533,15 @@ msgstr ""
 #: code:addons/pan_documents/models/pan_documents_action.py:0
 #: model:ir.actions.server,name:pan_documents.action_create_product
 msgid "Create Product"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_folder_wizard.py:0
+#: model:ir.actions.server,name:pan_documents.action_dms_file_shortcut
+#: model:ir.model.fields.selection,name:pan_documents.selection__wizard_dms_file_move__pan_action__shortcut
+#: model_terms:ir.ui.view,arch_db:pan_documents.wizard_folder_form
+msgid "Create Shortcut"
 msgstr ""
 
 #. module: pan_documents
@@ -477,8 +598,44 @@ msgid "DMS Security Mixin"
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_opened__date
+msgid "Date"
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.res_config_settings_files
+msgid "Days in the trash before a file is deleted permanently (0: never)"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_dms_directory__alias_defaults
 msgid "Default Values"
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_versions
+msgid "Delete"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/trash.esm.js:0
+msgid "Delete Permanently"
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_versions
+msgid "Delete this version permanently?"
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.res_config_settings_files
+msgid "Deletion Delay"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_res_config_settings__pan_documents_trash_days
+msgid "Deletion delay"
 msgstr ""
 
 #. module: pan_documents
@@ -517,9 +674,13 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_app__display_name
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_create_task__display_name
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_fields__display_name
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_opened__display_name
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_setup__display_name
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_storage_provider__display_name
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_storage_provider_fake__display_name
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__display_name
+#: model:ir.model.fields,field_description:pan_documents.field_res_config_settings__display_name
+#: model:ir.model.fields,field_description:pan_documents.field_wizard_dms_file_move__display_name
 msgid "Display Name"
 msgstr ""
 
@@ -539,6 +700,7 @@ msgstr ""
 #: code:addons/pan_documents/models/base.py:0
 #: code:addons/pan_documents/models/pan_documents_app.py:0
 #: model_terms:ir.ui.view,arch_db:pan_documents.button_account_move
+#: model_terms:ir.ui.view,arch_db:pan_documents.button_fsm_order
 #: model_terms:ir.ui.view,arch_db:pan_documents.button_project_project
 #: model_terms:ir.ui.view,arch_db:pan_documents.button_purchase_order
 #: model_terms:ir.ui.view,arch_db:pan_documents.button_res_partner
@@ -587,7 +749,14 @@ msgstr ""
 
 #. module: pan_documents
 #. odoo-python
+#: code:addons/pan_documents/models/files_sections.py:0
+msgid "Documents has no storage for your files."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
 #: code:addons/pan_documents/models/base.py:0
+#: code:addons/pan_documents/models/files_sections.py:0
 msgid "Documents is for internal users."
 msgstr ""
 
@@ -611,8 +780,20 @@ msgid "Documents: bring in earlier files"
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.actions.server,name:pan_documents.cron_empty_trash_ir_actions_server
+msgid "Documents: empty the trash"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields.selection,name:pan_documents.selection__pan_documents_app__before_state__done
 msgid "Done"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/open.esm.js:0
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_versions
+msgid "Download"
 msgstr ""
 
 #. module: pan_documents
@@ -623,8 +804,32 @@ msgid "Download as Zip"
 msgstr ""
 
 #. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_folder_wizard.py:0
+#: model:ir.model.fields.selection,name:pan_documents.selection__wizard_dms_file_move__pan_action__duplicate
+#: model_terms:ir.ui.view,arch_db:pan_documents.wizard_folder_form
+msgid "Duplicate"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_app__before_state
 msgid "Earlier files"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_pan_documents_version
+msgid "Earlier version of a file"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/hooks_files.py:0
+msgid "Earlier versions"
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.res_config_settings_files
+msgid "Earlier versions to keep of each file (0: none)"
 msgstr ""
 
 #. module: pan_documents
@@ -677,7 +882,14 @@ msgid "Expenses"
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__extension
+msgid "Extension"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model,name:pan_documents.model_dms_file
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_opened__file_id
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__file_id
 msgid "File"
 msgstr ""
 
@@ -711,8 +923,14 @@ msgid "File of"
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model,name:pan_documents.model_pan_documents_opened
+msgid "File opened"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_add__attachment_ids
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_create_task__file_ids
+#: model_terms:ir.ui.view,arch_db:pan_documents.res_config_settings_files
 msgid "Files"
 msgstr ""
 
@@ -730,6 +948,7 @@ msgstr ""
 #. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_add__directory_id
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_app__directory_id
+#: model_terms:ir.ui.view,arch_db:pan_documents.wizard_folder_form
 msgid "Folder"
 msgstr ""
 
@@ -773,9 +992,13 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_app__id
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_create_task__id
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_fields__id
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_opened__id
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_setup__id
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_storage_provider__id
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_storage_provider_fake__id
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__id
+#: model:ir.model.fields,field_description:pan_documents.field_res_config_settings__id
+#: model:ir.model.fields,field_description:pan_documents.field_wizard_dms_file_move__id
 msgid "ID"
 msgstr ""
 
@@ -796,6 +1019,26 @@ msgstr ""
 #. module: pan_documents
 #: model:ir.model.fields.selection,name:pan_documents.selection__pan_documents_app__before_state__busy
 msgid "In progress"
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_form_files
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form_files
+msgid "In the Trash"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__pan_trash_date
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_trash_date
+#: model:ir.model.fields,field_description:pan_documents.field_dms_security_mixin__pan_trash_date
+msgid "In the trash since"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__pan_trashed_with_id
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_trashed_with_id
+#: model:ir.model.fields,field_description:pan_documents.field_dms_security_mixin__pan_trashed_with_id
+msgid "In the trash with"
 msgstr ""
 
 #. module: pan_documents
@@ -825,15 +1068,29 @@ msgid "It is not possible to change to a parent with other storage."
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model.fields,help:pan_documents.field_ir_attachment__pan_left_documents
+#: model:ir.model.fields,help:pan_documents.field_product_document__pan_left_documents
+msgid ""
+"Its file was moved to a folder that is not of this record. The Documents "
+"button does not make a file of it again."
+msgstr ""
+
+#. module: pan_documents
 #. odoo-javascript
 #: code:addons/pan_documents/static/src/pdf_pages/pdf_pages.xml:0
 msgid "Keep"
 msgstr ""
 
 #. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/new_version.xml:0
+msgid "Keep Both"
+msgstr ""
+
+#. module: pan_documents
 #. odoo-python
 #: code:addons/pan_documents/models/pan_documents_pdf.py:0
-msgid "Keep the originals or archive them."
+msgid "Keep the originals or move them to the trash."
 msgstr ""
 
 #. module: pan_documents
@@ -841,6 +1098,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_add__write_uid
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_app__write_uid
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_create_task__write_uid
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__write_uid
 msgid "Last Updated by"
 msgstr ""
 
@@ -849,6 +1107,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_add__write_date
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_app__write_date
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_create_task__write_date
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__write_date
 msgid "Last Updated on"
 msgstr ""
 
@@ -919,6 +1178,15 @@ msgid "Model"
 msgstr ""
 
 #. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_folder_wizard.py:0
+#: model:ir.actions.server,name:pan_documents.action_dms_directory_move
+#: model:ir.model.fields.selection,name:pan_documents.selection__wizard_dms_file_move__pan_action__move
+#: model_terms:ir.ui.view,arch_db:pan_documents.wizard_folder_form
+msgid "Move"
+msgstr ""
+
+#. module: pan_documents
 #. odoo-javascript
 #: code:addons/pan_documents/static/src/pdf_pages/pdf_pages.xml:0
 msgid "Move Back"
@@ -938,8 +1206,29 @@ msgstr ""
 
 #. module: pan_documents
 #. odoo-javascript
+#: code:addons/pan_documents/static/src/files/trash.esm.js:0
+#: code:addons/pan_documents/static/src/pdf_pages/pdf_pages.xml:0
+msgid "Move to Trash"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-javascript
 #: code:addons/pan_documents/static/src/pdf_pages/pdf_pages.xml:0
 msgid "Move up"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_ir_attachment__pan_left_documents
+#: model:ir.model.fields,field_description:pan_documents.field_product_document__pan_left_documents
+msgid "Moved out in Documents"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-javascript
+#. odoo-python
+#: code:addons/pan_documents/models/files_trash.py:0
+#: code:addons/pan_documents/static/src/files/trash.esm.js:0
+msgid "Moved to the trash."
 msgstr ""
 
 #. module: pan_documents
@@ -952,8 +1241,21 @@ msgstr ""
 
 #. module: pan_documents
 #. odoo-python
+#: code:addons/pan_documents/models/files_sections.py:0
+msgid "My Drive"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
 #: code:addons/pan_documents/controllers/portal.py:0
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__name
 msgid "Name"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/new_version.xml:0
+msgid "New Version"
 msgstr ""
 
 #. module: pan_documents
@@ -966,6 +1268,12 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_form
 #: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form
 msgid "No end date"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/open.esm.js:0
+msgid "No preview for this type of file."
 msgstr ""
 
 #. module: pan_documents
@@ -1071,6 +1379,11 @@ msgid ""
 msgstr ""
 
 #. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form_files
+msgid "Original"
+msgstr ""
+
+#. module: pan_documents
 #. odoo-javascript
 #: code:addons/pan_documents/static/src/pdf_pages/pdf_pages.xml:0
 msgid "Originals"
@@ -1090,8 +1403,25 @@ msgid "Pages per file"
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_wizard_dms_file_move__pan_action
+msgid "Pan Action"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__pan_can_trash
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_can_trash
+#: model:ir.model.fields,field_description:pan_documents.field_dms_security_mixin__pan_can_trash
+msgid "Pan Can Trash"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_of_model
 msgid "Pan Of Model"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_version_count
+msgid "Pan Version Count"
 msgstr ""
 
 #. module: pan_documents
@@ -1119,12 +1449,23 @@ msgid "Per Original"
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__pan_personal_user_id
+msgid "Personal folder of"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields,help:pan_documents.field_dms_directory__alias_contact
 msgid ""
 "Policy to post a message on the document using the mailgateway.\n"
 "- everyone: everyone can post\n"
 "- partners: only authenticated partners\n"
 "- followers: only followers of the related document or members of following channels\n"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/open.xml:0
+msgid "Preview"
 msgstr ""
 
 #. module: pan_documents
@@ -1171,6 +1512,12 @@ msgid "Purchases"
 msgstr ""
 
 #. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_sections.py:0
+msgid "Recent"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model,name:pan_documents.model_dms_access_group
 msgid "Record Access Groups"
 msgstr ""
@@ -1184,6 +1531,41 @@ msgstr ""
 #. odoo-python
 #: code:addons/pan_documents/models/pan_documents_app.py:0
 msgid "Recruitment"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_folder_wizard.py:0
+msgid "Rename"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__create_uid
+msgid "Replaced by"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__create_date
+msgid "Replaced on"
+msgstr ""
+
+#. module: pan_documents
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_form_files
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form_files
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_versions
+msgid "Restore"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_trash.py:0
+msgid "Restored from the trash."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-javascript
+#: code:addons/pan_documents/static/src/files/trash.esm.js:0
+msgid "Restored."
 msgstr ""
 
 #. module: pan_documents
@@ -1207,6 +1589,13 @@ msgid "Save"
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__pan_section
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_section
+#: model:ir.model.fields,field_description:pan_documents.field_dms_security_mixin__pan_section
+msgid "Sections"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_action__sequence
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_app__sequence
 msgid "Sequence"
@@ -1227,6 +1616,45 @@ msgstr ""
 #. module: pan_documents
 #: model:ir.model.fields,help:pan_documents.field_dms_access_group__pan_role
 msgid "Set on the two groups Documents Pro made, so it finds them again."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_sections.py:0
+msgid "Shared with me"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_shortcut.py:0
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_kanban_files
+msgid "Shortcut"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_shortcut_id
+msgid "Shortcut to"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__human_size
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form_files
+msgid "Size"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__human_size
+msgid "Size (human readable)"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__size
+msgid "Size in bytes"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.constraint,message:pan_documents.constraint_dms_directory_pan_one_personal_folder
+msgid "Someone has one personal folder."
 msgstr ""
 
 #. module: pan_documents
@@ -1257,6 +1685,19 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/pan_documents/static/src/file_actions/file_actions.xml:0
 msgid "Split or Merge PDF"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_sections.py:0
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_starred
+#: model_terms:ir.ui.view,arch_db:pan_documents.search_dms_file_files
+msgid "Starred"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_star_user_ids
+msgid "Starred by"
 msgstr ""
 
 #. module: pan_documents
@@ -1333,6 +1774,14 @@ msgid ""
 "The files of a customer, project or order are not shared by link: the "
 "attachments of internal notes are among them. Put what may be shared in "
 "another folder and share that."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_trash.py:0
+msgid ""
+"The folder it was in is in the trash, and you do not have the right to "
+"restore that."
 msgstr ""
 
 #. module: pan_documents
@@ -1451,10 +1900,23 @@ msgstr ""
 
 #. module: pan_documents
 #. odoo-python
+#: code:addons/pan_documents/models/files_trash.py:0
+#: code:addons/pan_documents/models/files_with_apps.py:0
+msgid "This folder is in the trash."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
 #: code:addons/pan_documents/models/pan_documents_zip.py:0
 msgid ""
 "This is %(count)s files and %(size)s MB. One download is at most %(limit)s "
 "MB: choose a folder below it, or fewer files."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_shortcut.py:0
+msgid "This is a shortcut. Change the file it points to."
 msgstr ""
 
 #. module: pan_documents
@@ -1470,6 +1932,18 @@ msgid "This page is not in the PDF."
 msgstr ""
 
 #. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_sections.py:0
+msgid "Trash"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__mimetype
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__mimetype
+msgid "Type"
+msgstr ""
+
+#. module: pan_documents
 #: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form
 msgid "Unlock"
 msgstr ""
@@ -1481,8 +1955,36 @@ msgid "Uploading..."
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_opened__user_id
+msgid "User"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_file__pan_version_ids
+#: model_terms:ir.ui.view,arch_db:pan_documents.res_config_settings_files
+#: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form_files
+msgid "Versions"
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_versions.py:0
+msgid "Versions of %s"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_res_config_settings__pan_documents_versions
+msgid "Versions to keep"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields,help:pan_documents.field_dms_file__pan_sync_error
 msgid "Why the last change of this file did not reach the cloud drive."
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_wizard_dms_file_move
+msgid "Wizard Dms File Move"
 msgstr ""
 
 #. module: pan_documents
@@ -1522,6 +2024,18 @@ msgstr ""
 #. odoo-python
 #: code:addons/pan_documents/models/dms_file.py:0
 msgid "You do not have the right to change this file."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_trash.py:0
+msgid "You do not have the right to delete: %s."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/files_versions.py:0
+msgid "You do not have the right to open this file."
 msgstr ""
 
 #. module: pan_documents
