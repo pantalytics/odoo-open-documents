@@ -10,14 +10,20 @@
     "license": "LGPL-3",
     "depends": ["dms", "mail"],
     "data": [
+        "security/ir.model.access.csv",
+        "data/ir_cron.xml",
         "views/menus.xml",
         "views/dms_directory_views.xml",
         "views/dms_file_views.xml",
         "views/dms_storage_views.xml",
+        "views/files_views.xml",
         "views/portal_templates.xml",
     ],
     "assets": {
-        "web.assets_backend": ["pan_documents/static/src/js/files_in_folder.esm.js"],
+        "web.assets_backend": [
+            "pan_documents/static/src/js/files_in_folder.esm.js",
+            "pan_documents/static/src/files/*",
+        ],
     },
     "pre_init_hook": "pre_init_hook",
     "post_init_hook": "post_init_hook",

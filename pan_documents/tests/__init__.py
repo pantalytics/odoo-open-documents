@@ -5,6 +5,8 @@ from . import test_content
 from . import test_dutch
 from . import test_fields
 from . import test_file_fields
+from . import test_files_actions
+from . import test_files_uninstall
 from . import test_follows
 from . import test_forms
 from . import test_links
@@ -12,8 +14,11 @@ from . import test_mail_in
 from . import test_menu_icon
 from . import test_names
 from . import test_record_folders
+from . import test_sections
 from . import test_setup
 from . import test_storage_provider
+from . import test_trash
 from . import test_two_at_once
 from . import test_uninstall
+from . import test_versions
 from . import test_who_decides

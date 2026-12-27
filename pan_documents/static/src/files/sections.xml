@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-inherit="web.SearchPanel.Small" t-inherit-mode="extension">
+        <xpath expr="//Dropdown" position="attributes">
+            <attribute name="t-foreach">panOtherSections</attribute>
+        </xpath>
+        <xpath expr="//Dropdown" position="before">
+            <t t-if="panSection">
+                <button
+                    t-foreach="[...panSection.values.values()].filter((value) => value.id)"
+                    t-as="value"
+                    t-key="value.id"
+                    type="button"
+                    class="o_pan_section btn text-nowrap my-2 mx-1"
+                    t-att-class="panSection.activeValueId === value.id ? 'btn-primary' : 'btn-secondary'"
+                    t-att-aria-pressed="panSection.activeValueId === value.id ? 'true' : 'false'"
+                    t-on-click="() => this.panToggleSection(panSection, value.id)"
+                    t-esc="value.display_name"
+                />
+            </t>
+        </xpath>
+    </t>
+</templates>

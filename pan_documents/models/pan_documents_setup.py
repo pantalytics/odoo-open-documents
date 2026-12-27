@@ -539,7 +539,13 @@ class PanDocumentsSetup(models.AbstractModel):
         attachments = (
             self.env["ir.attachment"]
             .sudo()
-            .search([("res_model", "=", record._name), ("res_id", "=", record.id)])
+            .search(
+                [
+                    ("res_model", "=", record._name),
+                    ("res_id", "=", record.id),
+                    ("pan_left_documents", "!=", True),
+                ]
+            )
         )
         files = self.env["dms.file"].sudo().with_context(active_test=False)
         have = files.search([("directory_id", "in", folder.ids)])

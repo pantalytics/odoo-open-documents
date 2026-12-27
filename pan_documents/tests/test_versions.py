@@ -1,0 +1,152 @@
+# Copyright 2026 Pantalytics
+# License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
+import base64
+import json
+
+from odoo.exceptions import AccessError
+from odoo.http import Request
+from odoo.tests import HttpCase, tagged
+
+from .files_common import FilesCase
+
+
+class TestVersions(FilesCase):
+    def put(self, dms_file, content):
+        dms_file.write({"content": base64.b64encode(content)})
+
+    def test_keep_restore_delete(self):
+        one = self.make_file(self.make_folder())
+        self.assertFalse(one.pan_version_ids)
+        self.put(one, b"one")
+        self.assertFalse(one.pan_version_ids, "Nothing changed")
+        self.put(one, b"two")
+        self.put(one, b"three")
+        self.assertEqual([self.text(v) for v in one.pan_version_ids], [b"two", b"one"])
+        self.assertEqual(one.pan_version_count, 2)
+        one.pan_version_ids[1].action_pan_restore()
+        self.assertEqual(self.text(one), b"one")
+        self.assertEqual(
+            [self.text(v) for v in one.pan_version_ids], [b"three", b"two"]
+        )
+        one.pan_version_ids[0].action_pan_delete()
+        self.assertEqual([self.text(v) for v in one.pan_version_ids], [b"two"])
+
+    def test_a_rename_is_no_version(self):
+        one = self.make_file(self.make_folder())
+        one.name = "b.txt"
+        self.assertFalse(one.pan_version_ids)
+
+    def test_the_oldest_go(self):
+        self.env["ir.config_parameter"].set_param("pan_documents.versions", "2")
+        one = self.make_file(self.make_folder(), content=b"0")
+        for number in b"1", b"2", b"3":
+            self.put(one, number)
+        self.assertEqual([self.text(v) for v in one.pan_version_ids], [b"2", b"1"])
+        self.env["ir.config_parameter"].set_param("pan_documents.versions", "0")
+        self.put(one, b"4")
+        self.assertEqual([self.text(v) for v in one.pan_version_ids], [b"2", b"1"])
+
+    def test_the_file_of_a_record(self):
+        partner, one = self.record_file()
+        attachment = one.attachment_id
+        attachment.public = True
+        before = self.env["ir.attachment"].search_count(
+            [("res_model", "=", "res.partner"), ("res_id", "=", partner.id)]
+        )
+        self.put(one, b"offer 2")
+        self.assertEqual(one.attachment_id, attachment)
+        self.assertEqual(attachment.raw, b"offer 2")
+        version = one.pan_version_ids
+        self.assertEqual(self.text(version), b"offer")
+        stored = self.env["ir.attachment"].search(
+            [("res_model", "=", version._name), ("res_field", "=", "content")]
+        )
+        self.assertFalse(any(stored.mapped("public")))
+        self.assertEqual(
+            before,
+            self.env["ir.attachment"].search_count(
+                [("res_model", "=", "res.partner"), ("res_id", "=", partner.id)]
+            ),
+            "Nothing extra in the chatter",
+        )
+        version.action_pan_restore()
+        self.assertEqual(attachment.raw, b"offer")
+
+    def test_who_opens_and_changes_them(self):
+        staff = self.staff()
+        folder = self.make_folder()
+        group = self.env["dms.access.group"].create({"name": "Pay"})
+        group.explicit_user_ids = False
+        shut = self.make_file(folder, "shut.txt", pan_access_group_ids=group.ids)
+        plain = self.make_file(folder)
+        self.put(shut, b"two")
+        self.put(plain, b"two")
+        Version = self.env["pan.documents.version"].with_user(staff)
+        self.assertEqual(Version.search([]).sudo(), plain.pan_version_ids)
+        with self.assertRaises(AccessError):
+            shut.pan_version_ids.with_user(staff).read(["name"])
+        with self.assertRaises(AccessError):
+            shut.pan_version_ids.with_user(staff).action_pan_restore()
+        mine = plain.pan_version_ids.with_user(staff)
+        self.assertTrue(mine.can_change)
+        with self.assertRaises(AccessError):
+            mine.write({"name": "x"})
+        with self.assertRaises(AccessError):
+            mine.unlink()
+        plain.with_user(self.boss()).lock()
+        mine.invalidate_recordset()
+        self.assertFalse(mine.can_change)
+        with self.assertRaises(AccessError):
+            mine.action_pan_restore()
+        with self.assertRaises(AccessError):
+            mine.action_pan_delete()
+
+    def test_nobody_types_a_version(self):
+        one = self.make_file(self.make_folder())
+        with self.assertRaises(AccessError):
+            one.with_user(self.boss()).write(
+                {"pan_version_ids": [(0, 0, {"name": "fake"})]}
+            )
+
+    def test_they_go_with_the_file(self):
+        folder = self.make_folder()
+        one = self.make_file(folder)
+        self.put(one, b"two")
+        self.assertFalse(one.copy().pan_version_ids)
+        version = one.pan_version_ids
+        stored = [("res_model", "=", version._name), ("res_id", "=", version.id)]
+        stored.append(("res_field", "=", "content"))
+        self.assertTrue(self.env["ir.attachment"].search(stored))
+        folder.unlink()
+        self.assertFalse(version.exists())
+        self.assertFalse(self.env["ir.attachment"].search(stored))
+
+
+@tagged("post_install", "-at_install")
+class TestNewVersion(HttpCase):
+    def post(self, dms_file, content):
+        answer = self.url_open(
+            "/pan_documents/new_version",
+            data={"file_id": dms_file.id, "csrf_token": Request.csrf_token(self)},
+            files={"ufile": ("a.txt", content)},
+        )
+        answer.raise_for_status()
+        return json.loads(answer.text)[0]
+
+    def test_upload_over_a_file(self):
+        company = self.env["dms.directory"].search([("pan_role", "=", "company")])
+        one = self.env["dms.file"].create(
+            {"name": "a.txt", "directory_id": company.id, "content": b"b25l"}
+        )
+        self.authenticate("admin", "admin")
+        self.assertNotIn("error", self.post(one, b"two"))
+        one.invalidate_recordset()
+        self.assertEqual(base64.b64decode(one.content), b"two")
+        self.assertEqual(len(one.pan_version_ids), 1)
+        version = one.pan_version_ids
+        url = f"/web/content/pan.documents.version/{version.id}/content?download=true"
+        self.assertEqual(self.url_open(url).content, b"one")
+        one.locked_by = self.env.ref("base.user_root")
+        self.assertIn("error", self.post(one, b"three"))
+        one.invalidate_recordset()
+        self.assertEqual(base64.b64decode(one.content), b"two")

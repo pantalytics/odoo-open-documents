@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t
+        t-name="pan_documents.FileField"
+        t-inherit="web.BinaryField"
+        t-inherit-mode="primary"
+    >
+        <xpath expr="//div[hasclass('d-inline-flex')]" position="inside">
+            <button
+                t-if="canPreview"
+                class="btn btn-secondary fa fa-search preview_file"
+                data-tooltip="Preview"
+                aria-label="Preview"
+                t-on-click="() => this.panPreview(props.record)"
+            />
+        </xpath>
+    </t>
+</templates>

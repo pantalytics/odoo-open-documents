@@ -1,0 +1,453 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <record id="view_dms_file_kanban_files" model="ir.ui.view">
+        <field name="name">dms.file.kanban.pan_documents.files</field>
+        <field name="model">dms.file</field>
+        <field name="inherit_id" ref="dms.view_dms_file_kanban" />
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <field name="mimetype" position="after">
+                <field name="pan_trash_date" />
+                <field name="pan_can_trash" />
+                <field name="pan_shortcut_id" />
+                <field name="pan_version_count" />
+            </field>
+            <xpath
+                expr="(//a[@name='toggle_active'])[1]/.."
+                position="attributes"
+            >
+                <attribute name="t-if" add="!record.pan_trash_date.raw_value" separator=" and " />
+            </xpath>
+            <xpath
+                expr="(//a[@name='toggle_active'])[2]/.."
+                position="attributes"
+            >
+                <attribute name="t-if" add="!record.pan_trash_date.raw_value" separator=" and " />
+            </xpath>
+            <xpath expr="//a[@type='delete']/.." position="before">
+                <div role="menuitem" t-if="record.permission_write.raw_value and !record.pan_trash_date.raw_value and (!record.is_locked.raw_value or record.is_lock_editor.raw_value)">
+                    <a name="action_pan_rename" type="object"><i class="fa fa-i-cursor" /> Rename</a>
+                </div>
+                <div role="menuitem" t-if="record.permission_write.raw_value and !record.pan_trash_date.raw_value and (!record.is_locked.raw_value or record.is_lock_editor.raw_value)">
+                    <a name="action_pan_move" type="object"><i class="fa fa-folder-open-o" /> Move</a>
+                </div>
+                <div role="menuitem" t-if="!record.pan_trash_date.raw_value">
+                    <a name="action_pan_duplicate" type="object"><i class="fa fa-clone" /> Duplicate</a>
+                </div>
+                <div role="menuitem" t-if="!record.pan_trash_date.raw_value">
+                    <a name="action_pan_shortcut" type="object"><i class="fa fa-share" /> Create Shortcut</a>
+                </div>
+                <div role="menuitem" t-if="record.pan_version_count.raw_value">
+                    <a name="action_pan_versions" type="object"><i class="fa fa-history" /> Versions</a>
+                </div>
+                <div role="menuitem" t-if="record.pan_can_trash.raw_value and !record.pan_trash_date.raw_value and (!record.is_locked.raw_value or record.is_lock_editor.raw_value)">
+                    <a name="action_pan_trash" type="object"><i class="fa fa-trash-o" /> Move to Trash</a>
+                </div>
+                <div role="menuitem" t-if="record.permission_write.raw_value and record.pan_trash_date.raw_value and (!record.is_locked.raw_value or record.is_lock_editor.raw_value)">
+                    <a name="action_pan_restore" type="object"><i class="fa fa-undo" /> Restore</a>
+                </div>
+            </xpath>
+            <xpath expr="//a[@type='delete']/.." position="attributes">
+                <attribute
+                    name="t-if"
+                >record.permission_unlink.raw_value and record.pan_trash_date.raw_value and (!record.is_locked.raw_value or record.is_lock_editor.raw_value)</attribute>
+            </xpath>
+            <xpath expr="//a[@type='delete']" position="replace">
+                <a type="delete"><i class="fa fa-trash-o" /> Delete Permanently</a>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_kanban_bottom_right')]" position="inside">
+                <i
+                    t-if="record.pan_shortcut_id.raw_value"
+                    class="fa fa-share text-muted me-1"
+                    title="Shortcut"
+                />
+                <field name="pan_starred" widget="boolean_favorite" nolabel="1" />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_dms_file_form_files" model="ir.ui.view">
+        <field name="name">dms.file.form.pan_documents.files</field>
+        <field name="model">dms.file</field>
+        <field name="inherit_id" ref="pan_documents.view_dms_file_form" />
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <header position="inside">
+                <field name="pan_trash_date" invisible="1" />
+                <field name="pan_can_trash" invisible="1" />
+                <button
+                    name="action_pan_restore"
+                    type="object"
+                    string="Restore"
+                    invisible="not pan_trash_date or not permission_write"
+                />
+            </header>
+            <xpath expr="//widget[@bg_color='bg-danger']" position="attributes">
+                <attribute name="invisible">active or pan_trash_date</attribute>
+            </xpath>
+            <xpath expr="//widget[@bg_color='bg-danger']" position="after">
+                <widget
+                    name="web_ribbon"
+                    title="In the Trash"
+                    bg_color="bg-danger"
+                    invisible="not pan_trash_date"
+                />
+            </xpath>
+            <div name="button_box" position="inside">
+                <button
+                    name="action_pan_versions"
+                    type="object"
+                    class="oe_stat_button"
+                    icon="fa-history"
+                    invisible="not pan_version_count"
+                >
+                    <field
+                        name="pan_version_count"
+                        widget="statinfo"
+                        string="Versions"
+                    />
+                </button>
+                <button
+                    name="action_pan_open_original"
+                    type="object"
+                    class="oe_stat_button"
+                    icon="fa-share"
+                    string="Original"
+                    invisible="not pan_shortcut_id"
+                />
+            </div>
+            <field name="content" position="attributes">
+                <attribute name="required">not pan_url and not pan_shortcut_id</attribute>
+                <attribute name="readonly">pan_shortcut_id</attribute>
+                <attribute name="widget">pan_file</attribute>
+            </field>
+            <field name="pan_url" position="attributes">
+                <attribute name="invisible">pan_shortcut_id or (content and not pan_url)</attribute>
+            </field>
+            <field name="extension" position="before">
+                <field name="pan_shortcut_id" invisible="1" />
+                <field name="human_size" string="Size" invisible="pan_url and not content" />
+            </field>
+        </field>
+    </record>
+
+    <record id="view_dms_file_tree_files" model="ir.ui.view">
+        <field name="name">dms.file.list.pan_documents.files</field>
+        <field name="model">dms.file</field>
+        <field name="inherit_id" ref="dms.view_dms_file_tree" />
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <field name="name" position="before">
+                <field name="pan_shortcut_id" column_invisible="1" />
+                <field name="pan_starred" widget="boolean_favorite" nolabel="1" />
+            </field>
+            <field name="human_size" position="after">
+                <field name="pan_trash_date" optional="hide" />
+            </field>
+        </field>
+    </record>
+
+    <record id="search_dms_file_files" model="ir.ui.view">
+        <field name="name">dms.file.search.pan_documents.files</field>
+        <field name="model">dms.file</field>
+        <field name="inherit_id" ref="dms.search_dms_file" />
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <filter name="all" position="attributes">
+                <attribute
+                    name="domain"
+                >[('active', 'in', [True, False]), ('pan_trash_date', '=', False)]</attribute>
+            </filter>
+            <filter name="filter_active" position="attributes">
+                <attribute
+                    name="domain"
+                >[('active', '=', False), ('pan_trash_date', '=', False)]</attribute>
+            </filter>
+            <filter name="filter_user" position="after">
+                <filter
+                    string="Starred"
+                    name="filter_starred"
+                    domain="[('pan_starred', '=', True)]"
+                />
+            </filter>
+            <xpath expr="//searchpanel/field[1]" position="before">
+                <field name="pan_section" icon="fa-files-o" expand="1" />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_dms_file_rename" model="ir.ui.view">
+        <field name="name">dms.file.rename</field>
+        <field name="model">dms.file</field>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name" />
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_dms_file_versions" model="ir.ui.view">
+        <field name="name">dms.file.versions</field>
+        <field name="model">dms.file</field>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <sheet>
+                    <field name="pan_version_ids" readonly="1" nolabel="1">
+                        <list>
+                            <field name="can_change" column_invisible="1" />
+                            <field name="create_date" />
+                            <field name="create_uid" widget="many2one_avatar_user" />
+                            <field name="name" optional="hide" />
+                            <field name="human_size" />
+                            <button
+                                name="action_pan_download"
+                                type="object"
+                                icon="fa-download"
+                                title="Download"
+                            />
+                            <button
+                                name="action_pan_restore"
+                                type="object"
+                                icon="fa-undo"
+                                title="Restore"
+                                invisible="not can_change"
+                            />
+                            <button
+                                name="action_pan_delete"
+                                type="object"
+                                icon="fa-trash-o"
+                                title="Delete"
+                                confirm="Delete this version permanently?"
+                                invisible="not can_change"
+                            />
+                        </list>
+                        <kanban class="o_kanban_mobile">
+                            <field name="can_change" />
+                            <templates>
+                                <t t-name="card">
+                                    <div class="d-flex justify-content-between">
+                                        <field name="create_date" class="fw-bold" />
+                                        <field name="human_size" />
+                                    </div>
+                                    <field name="create_uid" />
+                                    <div class="d-flex gap-2 mt-2">
+                                        <button
+                                            name="action_pan_download"
+                                            type="object"
+                                            class="btn btn-secondary fa fa-download"
+                                            title="Download"
+                                        />
+                                        <button
+                                            t-if="record.can_change.raw_value"
+                                            name="action_pan_restore"
+                                            type="object"
+                                            class="btn btn-secondary fa fa-undo"
+                                            title="Restore"
+                                        />
+                                        <button
+                                            t-if="record.can_change.raw_value"
+                                            name="action_pan_delete"
+                                            type="object"
+                                            class="btn btn-secondary fa fa-trash-o"
+                                            title="Delete"
+                                            confirm="Delete this version permanently?"
+                                        />
+                                    </div>
+                                </t>
+                            </templates>
+                        </kanban>
+                    </field>
+                </sheet>
+                <footer>
+                    <button string="Close" class="btn-secondary" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dms_file_shortcut" model="ir.actions.server">
+        <field name="name">Create Shortcut</field>
+        <field name="model_id" ref="dms.model_dms_file" />
+        <field name="binding_model_id" ref="dms.model_dms_file" />
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[(4, ref('dms.group_dms_user'))]" />
+        <field name="state">code</field>
+        <field name="code">action = records.action_pan_shortcut()</field>
+    </record>
+
+    <record id="view_dms_directory_kanban_files" model="ir.ui.view">
+        <field name="name">dms.directory.kanban.pan_documents.files</field>
+        <field name="model">dms.directory</field>
+        <field name="inherit_id" ref="dms.view_dms_directory_kanban" />
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <field name="starred" position="after">
+                <field name="pan_trash_date" />
+                <field name="pan_can_trash" />
+            </field>
+            <xpath expr="//a[@type='delete']/.." position="before">
+                <div role="menuitem" t-if="record.permission_write.raw_value and !record.pan_trash_date.raw_value">
+                    <a name="action_pan_rename" type="object"><i class="fa fa-i-cursor" /> Rename</a>
+                </div>
+                <div role="menuitem" t-if="record.permission_write.raw_value and !record.pan_trash_date.raw_value">
+                    <a name="action_pan_move" type="object"><i class="fa fa-folder-open-o" /> Move</a>
+                </div>
+                <div role="menuitem" t-if="!record.pan_trash_date.raw_value">
+                    <a name="action_pan_duplicate" type="object"><i class="fa fa-clone" /> Duplicate</a>
+                </div>
+                <div role="menuitem" t-if="record.pan_can_trash.raw_value and !record.pan_trash_date.raw_value">
+                    <a name="action_pan_trash" type="object"><i class="fa fa-trash-o" /> Move to Trash</a>
+                </div>
+                <div role="menuitem" t-if="record.permission_write.raw_value and record.pan_trash_date.raw_value">
+                    <a name="action_pan_restore" type="object"><i class="fa fa-undo" /> Restore</a>
+                </div>
+            </xpath>
+            <xpath expr="//a[@type='delete']/.." position="attributes">
+                <attribute
+                    name="t-if"
+                >record.permission_unlink.raw_value and record.pan_trash_date.raw_value</attribute>
+            </xpath>
+            <xpath expr="//a[@type='delete']" position="replace">
+                <a type="delete"><i class="fa fa-trash-o" /> Delete Permanently</a>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_dms_directory_form_files" model="ir.ui.view">
+        <field name="name">dms.directory.form.pan_documents.files</field>
+        <field name="model">dms.directory</field>
+        <field name="inherit_id" ref="dms.view_dms_directory_form" />
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <header position="inside">
+                <field name="active" invisible="1" />
+                <field name="pan_trash_date" invisible="1" />
+                <button
+                    name="action_pan_restore"
+                    type="object"
+                    string="Restore"
+                    invisible="not pan_trash_date or not permission_write"
+                />
+            </header>
+            <div name="button_box" position="before">
+                <widget
+                    name="web_ribbon"
+                    title="In the Trash"
+                    bg_color="bg-danger"
+                    invisible="not pan_trash_date"
+                />
+            </div>
+        </field>
+    </record>
+
+    <record id="search_dms_directory_files" model="ir.ui.view">
+        <field name="name">dms.directory.search.pan_documents.files</field>
+        <field name="model">dms.directory</field>
+        <field name="inherit_id" ref="dms.search_dms_directory" />
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <xpath expr="//searchpanel/field[1]" position="before">
+                <field name="pan_section" icon="fa-files-o" expand="1" />
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_dms_directory_rename" model="ir.ui.view">
+        <field name="name">dms.directory.rename</field>
+        <field name="model">dms.directory</field>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name" />
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dms_directory_move" model="ir.actions.server">
+        <field name="name">Move</field>
+        <field name="model_id" ref="dms.model_dms_directory" />
+        <field name="binding_model_id" ref="dms.model_dms_directory" />
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[(4, ref('dms.group_dms_user'))]" />
+        <field name="state">code</field>
+        <field name="code">action = records.action_pan_move()</field>
+    </record>
+
+    <record id="wizard_folder_form" model="ir.ui.view">
+        <field name="name">wizard.dms.file.move.pan_documents</field>
+        <field name="model">wizard.dms.file.move</field>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="pan_action" invisible="1" />
+                    <field
+                        name="directory_id"
+                        string="Folder"
+                        options="{'no_create': True, 'no_open': True}"
+                    />
+                </group>
+                <footer>
+                    <button
+                        name="process"
+                        type="object"
+                        string="Move"
+                        class="btn-primary"
+                        invisible="pan_action != 'move'"
+                    />
+                    <button
+                        name="process"
+                        type="object"
+                        string="Duplicate"
+                        class="btn-primary"
+                        invisible="pan_action != 'duplicate'"
+                    />
+                    <button
+                        name="process"
+                        type="object"
+                        string="Create Shortcut"
+                        class="btn-primary"
+                        invisible="pan_action != 'shortcut'"
+                    />
+                    <button string="Cancel" class="btn-secondary" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.pan_documents.files</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="dms.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='dms']" position="inside">
+                <block title="Files">
+                    <setting
+                        string="Deletion Delay"
+                        help="Days in the trash before a file is deleted permanently (0: never)"
+                    >
+                        <field name="pan_documents_trash_days" />
+                    </setting>
+                    <setting
+                        string="Versions"
+                        help="Earlier versions to keep of each file (0: none)"
+                    >
+                        <field name="pan_documents_versions" />
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

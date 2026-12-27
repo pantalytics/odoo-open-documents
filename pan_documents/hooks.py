@@ -14,7 +14,7 @@ import logging
 from odoo.addons.dms.tools.file import unique_name
 from odoo.fields import Command
 
-from . import own_texts
+from . import hooks_files, own_texts
 from .models.dms_file import numbered_name
 from .models.languages import office
 from .models.pan_documents_setup import (
@@ -145,8 +145,10 @@ def uninstall_hook(env):
         for model in ROLE_MODELS
     }
     _end_links(env)
-    _split_companies(env)
+    kept.update(hooks_files.before(env))
+    twins = _split_companies(env)
     kept["only_for"] = _close_only_for(env)
+    hooks_files.after(env, kept, twins)
     # Closed until a manager opens them again: who reads the folders of records
     # and who may mail files into the Inbox is decided by this module.
     records = env["dms.storage"].search([("pan_role", "=", "records")])
@@ -180,10 +182,11 @@ def _move(files, folder):
 
 
 def _split_companies(env):
-    """What is for one company goes to a storage of that company."""
+    """What is for one company goes to a storage of that company. The folders that
+    were made: {(folder, company): new folder}."""
     companies = env["res.company"].with_context(active_test=False).search([])
     if len(companies) < 2:
-        return
+        return {}
     Directory = env["dms.directory"].with_context(check_name=False)
     File = env["dms.file"].with_context(active_test=False, pan_provider_echo=True)
     twins = {}
@@ -239,6 +242,7 @@ def _split_companies(env):
         for folder in reversed(folders):
             if not (folder.with_context(active_test=False).file_ids):
                 folder.unlink()
+    return twins
 
 
 def _close_only_for(env):
@@ -288,6 +292,7 @@ def _open_again(env, kept):
     inbox = env["dms.directory"].search([("pan_role", "=", "inbox")])
     if inbox.alias_name and kept["inbox_contact"]:
         inbox.alias_contact = kept["inbox_contact"]
+    hooks_files.versions_back(env, kept)
     for folder_id, group_ids in kept["only_for"].items():
         folder = env["dms.directory"].browse(int(folder_id)).exists()
         groups = env["dms.access.group"].browse(group_ids).exists()
@@ -316,6 +321,7 @@ def _open_again(env, kept):
         folder.invalidate_recordset()
         if not folder.child_directory_ids:
             folder.unlink()
+    hooks_files.back(env, kept)
 
 
 def _recognise(env):

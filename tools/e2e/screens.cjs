@@ -58,8 +58,10 @@ const file = (name, text) => ({name, mimeType: "text/plain", buffer: Buffer.from
         const got = await shows(ui, (names) => names.join() === "one.txt,two.txt");
         return got === true ? clean() : got;
     });
-    await check("S04", "the same file again is numbered, no error", async () => {
+    await check("S04", "the same file again asks; Keep Both numbers it, no error", async () => {
         await button([file("one.txt", "again")]);
+        await page.locator(".modal button", {hasText: "Keep Both"}).click();
+        await ui.settle(800);
         const got = await shows(ui, (names) => names.join() === "one(1).txt,one.txt,two.txt");
         return (got === true && !(await ui.said())) || [got, await ui.said()];
     });

@@ -24,6 +24,15 @@ from .languages import office
 _logger = logging.getLogger(__name__)
 
 CONTENT_FIELDS = {"content"}
+# What a second attachment on the same bytes does not take over.
+NOT_SHARED = {
+    "id",
+    "res_model",
+    "res_id",
+    "res_field",
+    "access_token",
+    "pan_left_documents",
+}
 NUMBER = re.compile(r"\(\d+\)$")
 
 
@@ -66,6 +75,7 @@ class DmsFile(models.Model):
             "pan_record_ref",
             "pan_access_group_ids",
             "pan_link_until",
+            "pan_starred",
             "pan_company_id",  # its own check: a manager, or the same
             "activity_ids",
             "activity_summary",
@@ -396,9 +406,7 @@ class DmsFile(models.Model):
         columns = ", ".join(
             f'"{name}"'
             for name, stored in self.env["ir.attachment"]._fields.items()
-            if stored.store
-            and stored.column_type
-            and name not in ("id", "res_model", "res_id", "res_field", "access_token")
+            if stored.store and stored.column_type and name not in NOT_SHARED
         )
         self.env.cr.execute(
             f"""
