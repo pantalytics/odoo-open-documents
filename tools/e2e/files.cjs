@@ -11,12 +11,16 @@ const {open} = require("./browser.cjs");
     const {admin, sessions: s} = w;
     const boss = w.people.manager.login;
     const title = `Files ${RUN}`;
-    const other = `Elsewhere ${RUN}`;
+    const other = `Second ${RUN}`;
     const desk = await s.user.create("dms.directory", {name: title, parent_id: w.company});
     const there = await s.user.create("dms.directory", {name: other, parent_id: w.company});
     for (const name of ["alpha.txt", "beta.txt", "sheet.xlsx"]) {
         await w.file(admin, desk, name, `text of ${name}`, {pan_company_id: false});
     }
+    // Told by its first bytes: a zip.
+    const zip = Buffer.from("504b0506000000000000000000000000000000000000", "hex").toString("base64");
+    const [sheet] = await admin.call("dms.file", "search", [[["directory_id", "=", desk], ["name", "=", "sheet.xlsx"]]]);
+    await admin.call("dms.file", "write", [[sheet], {content: zip}]);
     if (process.env.MEDIA) {
         for (const name of fs.readdirSync(process.env.MEDIA)) {
             const content = fs.readFileSync(`${process.env.MEDIA}/${name}`).toString("base64");
@@ -25,10 +29,11 @@ const {open} = require("./browser.cjs");
     }
     const read = (domain, fields) => admin.call("dms.file", "search_read", [domain, fields], {context: {active_test: false}});
 
+    // Only one of the two: WAY=F or WAY=P.
     const ways = [
         ["F", {}, "at a desk"],
         ["P", {phone: true}, "on a phone"],
-    ];
+    ].filter(([id]) => !process.env.WAY || process.env.WAY === id);
     for (const [id, options, where] of ways) {
         const ui = await open(boss, options);
         const {page} = ui;
@@ -36,16 +41,34 @@ const {open} = require("./browser.cjs");
         const {phone} = options;
         const cards = async () => (await page.locator(".o_kanban_record:not(.o_kanban_ghost) .fw-bold").allInnerTexts()).map((x) => x.trim()).sort();
         const shows = async (name, wanted = true) => (await until(async () => (await cards()).includes(name) === wanted)) || (await cards()).join();
+        // The sheet at the bottom of a phone slides away.
+        const shut = async () => {
+            const sheet = page.locator(".o_bottom_sheet_backdrop, .o_bottom_sheet_dismiss");
+            await ui.settle(1000);
+            if (await sheet.count()) {
+                await page.mouse.click(200, 100);
+            }
+            await until(async () => !(await sheet.count()));
+            await ui.settle(500);
+        };
+        const tree = async (...names) => {
+            if (!phone) {
+                return ui.choose(...names);
+            }
+            await page.locator(".o_search_panel .o-dropdown-caret").first().click();
+            await ui.settle(300);
+            const label = (name) => page.locator(`.o_search_panel_label_title:text-is("${name}")`);
+            const last = label(names.at(-1));
+            if (!(await last.isVisible())) {
+                await page.locator(".o_search_panel_category_value > header", {has: label(names[0])}).locator(".o_toggle_fold").click();
+            }
+            await last.click();
+            await ui.settle(300);
+            await shut(); // it stays open on a folder with folders
+        };
         const folder = async (name) => {
             await ui.files();
-            if (phone) {
-                await page.locator(".o_search_panel .o-dropdown-caret").first().click();
-            }
-            await ui.choose("Company", name);
-            if (phone) {
-                await page.keyboard.press("Escape");
-                await ui.settle(300);
-            }
+            await tree("Company", name);
         };
         const section = async (name) => {
             if (phone) {
@@ -96,7 +119,7 @@ const {open} = require("./browser.cjs");
             await page.waitForSelector(".o-FileViewer");
             await ui.settle();
             await ui.shot(`${id}03-text`);
-            await page.keyboard.press("Escape");
+            await page.locator(".o-FileViewer [title='Close'], .o-FileViewer [aria-label='Close'], .o-FileViewer-headerButton .fa-times, .o-FileViewer .oi-close").last().click();
             await ui.settle();
             await card("sheet.xlsx").locator(".o_kanban_dms_file_preview").click();
             await ui.settle();
@@ -112,11 +135,12 @@ const {open} = require("./browser.cjs");
         });
         await check(`${id}05`, `upload the same name as a new version, and restore the old one ${where}`, async () => {
             await folder(title);
-            const asked = page.waitForEvent("filechooser", {timeout: 5000});
             if (phone && !(await page.locator("button:visible", {hasText: /^\s*(Upload|Scan)\s*$/}).count())) {
-                await page.locator(".o_control_panel .o-dropdown .fa-ellipsis-v, .o_control_panel button .fa-cog, .o_cp_action_menus button").first().click();
+                await page.locator("button:visible:has(.oi-ellipsis-v, .fa-ellipsis-v)").first().click();
                 await ui.settle();
             }
+            const asked = page.waitForEvent("filechooser", {timeout: 5000});
+            asked.catch(() => {});
             await page.locator("button:visible, .o-dropdown--menu :visible", {hasText: /^\s*(Upload|Scan)\s*$/}).first().click();
             const text = `new ${id}`;
             await (await asked).setFiles([{name: "beta.txt", mimeType: "text/plain", buffer: Buffer.from(text)}]);
@@ -124,6 +148,7 @@ const {open} = require("./browser.cjs");
             await ui.shot(`${id}05-ask`);
             await page.locator(".modal button", {hasText: "New Version"}).click();
             await ui.settle(800);
+            await shut();
             const count = async () => (await read([["directory_id", "=", desk], ["name", "like", "beta"]], ["name", "content", "pan_version_count"]))[0];
             const one = await count();
             await menu("beta.txt", "Versions");
@@ -140,8 +165,15 @@ const {open} = require("./browser.cjs");
             await folder(title);
             await menu("beta.txt", "Create Shortcut");
             await page.waitForSelector(".modal");
-            await page.locator(".modal .o_field_widget[name=directory_id] input").fill(other);
-            await page.locator(".o-autocomplete--dropdown-item, .o_kanban_record", {hasText: other}).last().click();
+            const field = page.locator(".modal .o_field_widget[name=directory_id]");
+            if (phone) {
+                await field.click();
+                await page.locator(".modal .o_kanban_record, .modal .o_data_row", {hasText: other}).first().click();
+            } else {
+                await field.locator("input").fill(other);
+                await page.locator(".o-autocomplete--dropdown-item", {hasText: other}).last().click();
+            }
+            await ui.settle();
             await ui.shot(`${id}06-choose`);
             await page.locator(".modal button[name=process]:visible").click();
             await ui.settle(800);
@@ -170,19 +202,12 @@ const {open} = require("./browser.cjs");
             await ui.drop([{name: `mine ${id}.txt`, text: "x"}]);
             const ok = await shows(`mine ${id}.txt`);
             await ui.shot(`${id}08-mine`);
-            const drives = await admin.call("dms.directory", "search_count", [[["pan_personal_user_id.login", "=", boss]]]);
+            const drives = await s.manager.call("dms.directory", "search_count", [[["pan_personal_user_id.login", "=", boss]]]);
             return (ok === true && drives === 1) || [ok, drives, await ui.said()];
         });
         await check(`${id}09`, `a folder to the trash and back ${where}`, async () => {
             await ui.folders();
-            if (phone) {
-                await page.locator(".o_search_panel .o-dropdown-caret").first().click();
-            }
-            await ui.choose("Company");
-            if (phone) {
-                await page.keyboard.press("Escape");
-                await ui.settle(300);
-            }
+            await tree("Company");
             await menu(other, "Move to Trash");
             const gone = await shows(other, false);
             await ui.folders();
@@ -227,5 +252,5 @@ const {open} = require("./browser.cjs");
         await check(`${id}12`, `no script error ${where}`, async () => !ui.errors.length || ui.errors);
         await ui.browser.close();
     }
-    done();
+    done("files");
 })();
