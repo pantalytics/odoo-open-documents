@@ -32,3 +32,4 @@ from . import files_sections
 from . import files_folder_wizard
 from . import files_with_apps
 from . import files_with_sharing
+from . import dms_names

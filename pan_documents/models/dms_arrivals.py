@@ -11,7 +11,7 @@ from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.fields import Command, Domain
-from odoo.tools import html_sanitize
+from odoo.tools import SQL, html_sanitize
 
 from .languages import office
 
@@ -47,6 +47,16 @@ class DmsDirectory(models.Model):
         string="Keep Emails without Attachment",
         help="The text of the email becomes a file.",
     )
+    pan_uploads = fields.Integer(
+        "Uploads by Link", copy=False, readonly=True, groups=fields.NO_ACCESS
+    )
+    pan_uploads_since = fields.Datetime(
+        "Uploads by Link since", copy=False, readonly=True, groups=fields.NO_ACCESS
+    )
+
+    @property
+    def _pan_follow_fields(self):
+        return super()._pan_follow_fields | {"pan_uploads", "pan_uploads_since"}
 
     # -- by the portal or a link -------------------------------------------
 
@@ -132,6 +142,7 @@ class DmsDirectory(models.Model):
             added = File.with_context(pan_free_names=True, pan_upload=True).create(
                 vals_list
             )
+            self._pan_count_uploads(len(added))
             added = added.with_context(pan_free_names=False, pan_upload=False)
             note = office(self.env)
             folder._message_log(
@@ -145,30 +156,41 @@ class DmsDirectory(models.Model):
         return added, left
 
     def _pan_upload_room(self):
-        """How many more files this folder takes today. One at a time counts."""
-        self.env.cr.execute(
-            "SELECT pg_advisory_xact_lock(hashtext('pan_documents.arrivals'), %s)",
-            [self.id],
-        )
+        """How many more files this folder takes today."""
         try:
             param = self.env["ir.config_parameter"].sudo().get_param(FILES_A_DAY)
             limit = int(param or 100)
         except ValueError:
             limit = 100
-        since = fields.Datetime.now() - timedelta(days=1)
-        count = (
-            self.env["dms.file"]
-            .sudo()
-            .with_context(active_test=False)
-            .search_count(
-                [
-                    ("directory_id", "=", self.id),
-                    ("pan_by_link", "=", True),
-                    ("create_date", ">", since),
-                ]
+        return max(0, limit - self._pan_count_uploads(0))
+
+    def _pan_count_uploads(self, number):
+        """`number` more came in; gives how many there are in the day that began
+        with the first. Counted in the row of the folder, which is held until the
+        end: of two uploads at once the second starts again and sees the first.
+        Counting the files does not do, this transaction does not see all."""
+        self.ensure_one()
+        self.sudo().flush_recordset()
+        now = fields.Datetime.now()
+        self.env.cr.execute(
+            SQL(
+                """
+                UPDATE dms_directory SET
+                    pan_uploads = CASE WHEN pan_uploads_since > %(since)s
+                                  THEN coalesce(pan_uploads, 0) ELSE 0 END
+                                  + %(number)s,
+                    pan_uploads_since = CASE WHEN pan_uploads_since > %(since)s
+                                        THEN pan_uploads_since ELSE %(now)s END
+                WHERE id = %(id)s RETURNING pan_uploads
+                """,
+                number=number,
+                now=now,
+                since=now - timedelta(days=1),
+                id=self.id,
             )
         )
-        return max(0, limit - count)
+        self.sudo().invalidate_recordset(["pan_uploads", "pan_uploads_since"])
+        return self.env.cr.fetchone()[0]
 
     # -- what the folder does with it --------------------------------------
 

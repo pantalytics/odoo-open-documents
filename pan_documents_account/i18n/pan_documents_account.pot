@@ -24,6 +24,12 @@ msgstr ""
 #. module: pan_documents_account
 #. odoo-python
 #: code:addons/pan_documents_account/models/dms_file.py:0
+msgid "%s belongs to an entry already."
+msgstr ""
+
+#. module: pan_documents_account
+#. odoo-python
+#: code:addons/pan_documents_account/models/dms_file.py:0
 msgid "A link has no content for a bill or invoice."
 msgstr ""
 

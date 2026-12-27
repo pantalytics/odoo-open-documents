@@ -31,6 +31,7 @@ NOT_SHARED = {
     "res_id",
     "res_field",
     "access_token",
+    "public",
     "pan_left_documents",
 }
 NUMBER = re.compile(r"\(\d+\)$")
@@ -403,7 +404,8 @@ class DmsFile(models.Model):
 
     def _pan_share_attachment(self, attachment_id, field=None, record=None):
         """The id of a second attachment on the bytes of this one: for `field` of
-        this file, or an ordinary attachment of `record` (model, id)."""
+        this file, or an ordinary attachment of `record` (model, id). Never open
+        to everyone, also when this one is: a file is as open as its folder."""
         res_model, res_id = record or (self._name, self.id)
         columns = ", ".join(
             f'"{name}"'
@@ -412,8 +414,8 @@ class DmsFile(models.Model):
         )
         self.env.cr.execute(
             f"""
-            INSERT INTO ir_attachment (res_model, res_id, res_field, {columns})
-            SELECT %s, %s, %s, {columns} FROM ir_attachment WHERE id = %s
+            INSERT INTO ir_attachment (res_model, res_id, res_field, public, {columns})
+            SELECT %s, %s, %s, false, {columns} FROM ir_attachment WHERE id = %s
             RETURNING id
             """,
             [res_model, res_id, field, attachment_id],
@@ -670,7 +672,8 @@ class DmsFile(models.Model):
     @api.model
     def _pan_names_just_added(self, folder_id):
         """The names in a folder now. Uploads into it wait for each other, and
-        this transaction does not see what one that was busy has added since."""
+        this transaction does not see what one that was busy has added since. So
+        the names are read in a transaction that starts after the wait."""
         lock = "SELECT pg_advisory_xact_lock(hashtext('pan_documents.upload'), %s)"
         self.env.cr.execute(lock, [folder_id])
         with self.env.registry.cursor() as cr:

@@ -42,9 +42,9 @@ from Enterprise's code.
 |---|---|---|---|
 | Rename, move, duplicate, download, lock | there | core | |
 | Shortcut to a file | there | core | Files only, not folders |
-| Versions: open, download, restore, delete | there | core | The last 20, a setting |
+| Versions: open, download, restore, delete | there | core | The last 20, a setting, and the last one a colleague made |
 | Download a folder or a selection as zip | there | core | Up to 1000 MB, `pan_documents.zip_max_mb` |
-| Trash, emptied after 30 days | there | core | A setting. Files that were archived before never go |
+| Trash, emptied after 30 days | there | core | A setting. An archived file goes only with its folder |
 | Split a PDF, merge PDFs | there | core | A signed or protected PDF is refused |
 | Copy the link | there | core | |
 

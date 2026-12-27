@@ -34,3 +34,4 @@ from . import test_apps
 from . import test_file_actions
 from . import test_pdf
 from . import test_zip
+from . import test_closed_names

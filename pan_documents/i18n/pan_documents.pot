@@ -740,6 +740,11 @@ msgid "Content"
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_pan_documents_version__author_id
+msgid "Content by"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_dms_directory__pan_arrival_activity_type_id
 msgid "Create Activity"
 msgstr ""
@@ -1807,6 +1812,12 @@ msgid "Next Activity Type"
 msgstr ""
 
 #. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_names.py:0
+msgid "No access"
+msgstr ""
+
+#. module: pan_documents
 #: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_directory_form
 #: model_terms:ir.ui.view,arch_db:pan_documents.view_dms_file_form
 #: model_terms:ir.ui.view,arch_db:pan_documents.view_pan_documents_share_form
@@ -2084,6 +2095,11 @@ msgid "Personal folder of"
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model,name:pan_documents.model_pan_documents_reader
+msgid "Points to files and folders"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields,help:pan_documents.field_dms_directory__alias_contact
 msgid ""
 "Policy to post a message on the document using the mailgateway.\n"
@@ -2182,6 +2198,11 @@ msgstr ""
 #. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_request__res_model
 msgid "Record Model"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model,name:pan_documents.model_ir_rule
+msgid "Record Rule"
 msgstr ""
 
 #. module: pan_documents
@@ -2900,6 +2921,16 @@ msgid "Uploading..."
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__pan_uploads
+msgid "Uploads by Link"
+msgstr ""
+
+#. module: pan_documents
+#: model:ir.model.fields,field_description:pan_documents.field_dms_directory__pan_uploads_since
+msgid "Uploads by Link since"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model.fields,field_description:pan_documents.field_pan_documents_opened__user_id
 msgid "User"
 msgstr ""
@@ -2966,6 +2997,11 @@ msgid "Why the last change of this file did not reach the cloud drive."
 msgstr ""
 
 #. module: pan_documents
+#: model:ir.model,name:pan_documents.model_pan_documents_window
+msgid "Window about files and folders"
+msgstr ""
+
+#. module: pan_documents
 #: model:ir.model,name:pan_documents.model_wizard_dms_file_move
 msgid "Wizard Dms File Move"
 msgstr ""
@@ -3024,6 +3060,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/pan_documents/models/files_trash.py:0
 msgid "You do not have the right to delete: %s."
+msgstr ""
+
+#. module: pan_documents
+#. odoo-python
+#: code:addons/pan_documents/models/dms_names.py:0
+msgid "You do not have the right to open this file or folder."
 msgstr ""
 
 #. module: pan_documents

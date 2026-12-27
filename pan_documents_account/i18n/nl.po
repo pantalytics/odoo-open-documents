@@ -20,6 +20,12 @@ msgstr "%(file)s hoort al bij %(entry)s."
 #. module: pan_documents_account
 #. odoo-python
 #: code:addons/pan_documents_account/models/dms_file.py:0
+msgid "%s belongs to an entry already."
+msgstr "%s hoort al bij een boeking."
+
+#. module: pan_documents_account
+#. odoo-python
+#: code:addons/pan_documents_account/models/dms_file.py:0
 msgid "A link has no content for a bill or invoice."
 msgstr "Een link heeft geen inhoud voor een factuur."
 

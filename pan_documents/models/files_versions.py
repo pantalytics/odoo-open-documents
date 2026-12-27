@@ -31,6 +31,7 @@ class PanDocumentsVersion(models.Model):
     mimetype = fields.Char(string="Type")
     create_date = fields.Datetime(string="Replaced on")
     create_uid = fields.Many2one("res.users", string="Replaced by")
+    author_id = fields.Many2one("res.users", string="Content by", readonly=True)
     can_change = fields.Boolean(compute="_compute_can_change")
 
     @api.depends("size")
@@ -139,6 +140,7 @@ class DmsFile(models.Model):
         if keep <= 0 or not old or checksum == self._get_checksum(binary):
             return
         Version = self.env["pan.documents.version"].sudo()
+        last = Version.search([("file_id", "=", self.id)], limit=1)
         version = Version.create(
             {
                 "file_id": self.id,
@@ -146,20 +148,43 @@ class DmsFile(models.Model):
                 "size": stored.file_size if stored else len(old),
                 "checksum": checksum,
                 "mimetype": stored.mimetype or dms_file.mimetype,
+                # Who replaced the one before put this here.
+                "author_id": (last or dms_file).create_uid.id,
             }
         )
         if stored:
             stored.flush_recordset()
-            shared = self._pan_share_attachment(
+            self._pan_share_attachment(
                 stored.id, "content", (Version._name, version.id)
             )
-            # The attachment of a record can be open to everyone.
-            stored.browse(shared).public = False
             version.invalidate_recordset(["content"])
         else:
             version.content = base64.b64encode(old)
-        Version.search([("file_id", "=", self.id)])[keep:].unlink()
         self.invalidate_recordset(["pan_version_ids", "pan_version_count"])
+
+    def write(self, vals):
+        """The oldest versions go when all is written, not before: a delete makes
+        Odoo forget the new content while dms is still storing it."""
+        res = super().write(vals)
+        if "content" in vals:
+            self._pan_drop_versions()
+        return res
+
+    def _pan_drop_versions(self):
+        keep = whole_number(self.env, *VERSIONS)
+        if keep <= 0:
+            return
+        Version = self.env["pan.documents.version"].sudo()
+        gone = Version
+        for dms_file in self:
+            versions = Version.search([("file_id", "=", dms_file.id)])
+            kept, over = versions[:keep], versions[keep:]
+            if all(one.author_id == self.env.user for one in kept):
+                # By saving often enough nobody pushes out what a colleague made.
+                theirs = over.filtered(lambda one: one.author_id != self.env.user)
+                over -= theirs[:1]
+            gone |= over
+        gone.unlink()
 
     def action_pan_versions(self):
         self.ensure_one()

@@ -184,6 +184,19 @@ class TestAccount(AccountTestInvoicingCommon):
         with self.assertRaisesRegex(UserError, "already"):
             dms_file.action_pan_create_move("in_invoice")
 
+    def test_the_bill_of_another_company_is_not_named(self):
+        other = self.env["res.company"].create({"name": "Other"})
+        journal = self.env["account.journal"].create(
+            {"name": "Theirs", "type": "purchase", "code": "TH", "company_id": other.id}
+        )
+        bill = self.env["account.move"].create(
+            {"move_type": "in_invoice", "journal_id": journal.id, "ref": "SECRET-1"}
+        )
+        dms_file = self.own_file()
+        dms_file.pan_record_ref = bill
+        with self.assertRaisesRegex(UserError, "belongs to an entry already"):
+            dms_file.with_user(self.biller).action_pan_create_move("in_invoice")
+
     def test_create_each_kind(self):
         for kind in ("in_refund", "out_invoice", "out_refund"):
             files = self.own_file(f"{kind} a.pdf") | self.own_file(f"{kind} b.pdf")

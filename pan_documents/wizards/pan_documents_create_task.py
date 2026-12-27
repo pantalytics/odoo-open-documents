@@ -5,6 +5,7 @@ from odoo import fields, models
 
 class PanDocumentsCreateTask(models.TransientModel):
     _name = "pan.documents.create.task"
+    _inherit = "pan.documents.window"
     _description = "Create a task from files"
 
     file_ids = fields.Many2many("dms.file", string="Files", readonly=True)

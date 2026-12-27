@@ -46,6 +46,54 @@ class TestVersions(FilesCase):
         self.put(one, b"4")
         self.assertEqual([self.text(v) for v in one.pan_version_ids], [b"2", b"1"])
 
+    def test_the_new_content_is_there_when_the_oldest_goes(self):
+        self.env["ir.config_parameter"].set_param("pan_documents.versions", "1")
+        folder = self.make_folder()
+        files = self.make_file(folder, content=b"0") | self.make_file(folder, "b.txt")
+        for number in b"1", b"2", b"3", b"4":
+            self.put(files, number)
+            self.env.flush_all()
+            self.env.invalidate_all()
+            for one in files:
+                self.assertEqual(self.text(one), number)
+                self.assertEqual(one.pan_version_count, 1)
+        partner, one = self.record_file()
+        for number in b"1", b"2", b"3":
+            self.put(one, number)
+            self.env.flush_all()
+            self.env.invalidate_all()
+            self.assertEqual(self.text(one), number)
+            self.assertEqual(one.attachment_id.raw, number)
+
+    def test_nobody_pushes_out_what_a_colleague_made(self):
+        self.env["ir.config_parameter"].set_param("pan_documents.versions", "2")
+        one = self.make_file(self.make_folder(), content=b"0")
+        self.put(one, b"1")
+        theirs = one.with_user(self.staff())
+        for number in range(2, 7):
+            self.put(theirs, str(number).encode())
+            self.env.invalidate_all()
+        versions = one.pan_version_ids
+        self.assertEqual([self.text(v) for v in versions], [b"5", b"4", b"1"])
+        self.assertEqual(versions[-1].author_id, self.env.user)
+        self.put(one, b"7")
+        self.assertEqual([self.text(v) for v in one.pan_version_ids], [b"6", b"5"])
+
+    def test_a_public_attachment_does_not_stay_open(self):
+        """The picture of a product, moved to a closed folder."""
+        _partner, one = self.record_file()
+        one.attachment_id.write({"public": True, "access_token": "abc"})
+        one.directory_id = self.make_folder("Closed")
+        self.assertFalse(one.attachment_id)
+        stored = self.env["ir.attachment"].search(
+            [("res_model", "=", "dms.file"), ("res_id", "=", one.id)]
+            + [("res_field", "=", "content_file")]
+        )
+        self.assertEqual(len(stored), 1)
+        self.assertFalse(stored.public or stored.access_token)
+        self.put(one, b"confidential")
+        self.assertFalse(stored.exists().public)
+
     def test_the_file_of_a_record(self):
         partner, one = self.record_file()
         attachment = one.attachment_id

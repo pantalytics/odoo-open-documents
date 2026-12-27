@@ -6,6 +6,8 @@ import base64
 import re
 from datetime import timedelta
 
+from freezegun import freeze_time
+
 from odoo import fields
 from odoo.exceptions import AccessError
 from odoo.fields import Command
@@ -128,9 +130,16 @@ class TestUploadByLink(LinkUploadCase):
         done = self.send(self.top, [(f"{n}.txt", b"x") for n in range(5)], key)
         self.assertIn("too many files", done.text)
         self.assertEqual(len(self.top.file_ids), 4)
+        self.assertEqual(self.top.sudo().pan_uploads, 3)  # not what was refused
+        self.top.file_ids[-1:].unlink()  # makes no room
+        self.assertIn(
+            "too many files", self.send(self.top, [("m.txt", b"x")], key).text
+        )
+        with freeze_time(fields.Datetime.now() + timedelta(days=1, minutes=1)):
+            self.assertEqual(self.top._pan_upload_room(), 3)
         params.set_param("pan_documents.uploads_a_day", "many")
         self.send(self.top, [(f"n{n}.txt", b"x") for n in range(25)], key)
-        self.assertEqual(len(self.top.file_ids), 24)
+        self.assertEqual(len(self.top.file_ids), 23)
 
     def test_a_portal_editor(self):
         self.share(self.sub, self.portal, "edit", by=self.editor)

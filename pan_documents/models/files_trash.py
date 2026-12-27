@@ -5,7 +5,9 @@
 In the trash means: `pan_trash_date` is set and `active` is off, so it is in no
 list, no link opens it and its name is free. Only the actions here do that. A
 file that is only archived, also from before there was a trash, has no date and is
-never emptied away. `pan_trashed_with_id` is the folder whose trashing took it
+never emptied away, as long as its folder is not: a folder goes with all that is in
+it, and what was archived in it is archived again when the folder is restored.
+`pan_trashed_with_id` is the folder whose trashing took it
 along: restoring that folder brings it back.
 
 `active` on a folder has no `pan_` in front: Odoo leaves out what is not active

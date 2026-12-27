@@ -18,6 +18,10 @@ class DmsFile(models.Model):
         for one in self.sudo():
             about = one.pan_record_ref
             if about and about._name == "account.move" and about.exists():
+                if not about.sudo(False).has_access("read"):
+                    raise UserError(
+                        self.env._("%s belongs to an entry already.", one.name)
+                    )
                 raise UserError(
                     self.env._(
                         "%(file)s belongs to %(entry)s already.",

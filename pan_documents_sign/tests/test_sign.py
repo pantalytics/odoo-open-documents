@@ -3,7 +3,7 @@
 import base64
 import io
 
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
 from odoo.tools.pdf import PdfFileWriter
 
@@ -44,6 +44,58 @@ class TestSign(TransactionCase):
             login="sender",
             groups="base.group_user,dms.group_dms_user,sign_oca.sign_oca_group_user",
         )
+        cls.closed = cls.env["dms.directory"].create(
+            {
+                "name": "Closed",
+                "parent_id": cls.folder.id,
+                "inherit_group_ids": False,
+            }
+        )
+
+    def signed(self, dms_file):
+        """Sent by the sender and signed: the request."""
+        action = dms_file.with_user(self.sender).action_pan_request_signature()
+        wizard = self.env["pan.sign.send"].with_user(self.sender)
+        wizard = wizard.browse(action["res_id"])
+        if not wizard.signer_ids.partner_id:
+            wizard.signer_ids.partner_id = self.partner
+        wizard.action_send()
+        request = self.env["sign.oca.request"].search(
+            [("record_ref", "=", f"dms.file,{dms_file.id}")]
+        )
+        request.signer_ids.signed_on = "2026-01-01"
+        return request
+
+    def finish(self, request):
+        request.state = "2_signed"
+        request._pan_finalize()
+
+    def test_who_may_only_view_files_nothing(self):
+        """The PDF is the choice of who sends it: it does not get in by Sign."""
+        self.file.directory_id = self.closed
+        for role, number in (("view", 1), ("edit", 1)):
+            self.env["pan.documents.access"].search([]).unlink()
+            self.env["pan.documents.access"].create(
+                {
+                    "file_id": self.file.id,
+                    "partner_id": self.sender.partner_id.id,
+                    "role": role,
+                }
+            )
+            request = self.signed(self.file)[-1:]
+            self.assertFalse(request.pan_filed_by_id)
+            self.finish(request)
+            self.assertTrue(request.pan_signed_attachment_id)
+            self.assertEqual(len(self.closed.file_ids), number)
+        with self.assertRaises(AccessError):
+            request.with_user(self.sender).pan_filed_by_id = self.sender
+
+    def test_nor_in_a_folder_it_went_to_since(self):
+        request = self.signed(self.file)
+        self.assertEqual(request.pan_filed_by_id, self.sender)
+        self.file.directory_id = self.closed
+        self.finish(request)
+        self.assertEqual(self.closed.file_ids, self.file)
 
     def test_signed_copy_is_in_the_folder(self):
         action = self.file.with_user(self.sender).action_pan_request_signature()
@@ -63,6 +115,7 @@ class TestSign(TransactionCase):
         signed = self.folder.file_ids - self.file
         self.assertEqual(signed.name, "lease (signed).pdf")
         self.assertEqual(signed.tag_ids, self.tag)
+        self.assertEqual(signed.pan_owner_id, self.sender)
         self.assertEqual(
             base64.b64decode(signed.content), request.pan_signed_attachment_id.raw
         )

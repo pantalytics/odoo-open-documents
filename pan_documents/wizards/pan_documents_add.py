@@ -8,6 +8,7 @@ from odoo.exceptions import UserError
 
 class PanDocumentsAdd(models.TransientModel):
     _name = "pan.documents.add"
+    _inherit = "pan.documents.window"
     _description = "Add to Documents"
 
     attachment_ids = fields.Many2many("ir.attachment", string="Files", readonly=True)

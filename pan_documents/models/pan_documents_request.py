@@ -115,13 +115,18 @@ class PanDocumentsRequest(models.Model):
         return [(model.model, model.name) for model in models_]
 
     @api.depends("res_model", "res_id")
+    @api.depends_context("uid")
     def _compute_record_ref(self):
+        """Empty for a record the user cannot open: Odoo gives the name of some,
+        an employee, to everyone."""
+        self.record_ref = False
         models_ = self._pan_record_models()
-        for one in self:
-            known = one.res_model in models_
-            one.record_ref = (
-                f"{one.res_model},{one.res_id}" if known and one.res_id else False
-            )
+        about = self.filtered(lambda one: one.res_model in models_ and one.res_id)
+        for model, requests in about.grouped("res_model").items():
+            records = self.env[model].sudo(False).browse(set(requests.mapped("res_id")))
+            opened = set(records.exists()._filtered_access("read").ids)
+            for one in requests.filtered(lambda one: one.res_id in opened):
+                one.record_ref = f"{model},{one.res_id}"
 
     @api.depends("due_date", "sent_date")
     def _compute_link_until(self):

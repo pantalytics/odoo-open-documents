@@ -33,6 +33,11 @@ msgid "File"
 msgstr ""
 
 #. module: pan_documents_sign
+#: model:ir.model.fields,field_description:pan_documents_sign.field_sign_oca_request__pan_filed_by_id
+msgid "Filed in Documents by"
+msgstr ""
+
+#. module: pan_documents_sign
 #: model:ir.model.fields,field_description:pan_documents_sign.field_dms_file__id
 #: model:ir.model.fields,field_description:pan_documents_sign.field_sign_oca_request__id
 msgid "ID"
@@ -48,4 +53,9 @@ msgstr ""
 #. module: pan_documents_sign
 #: model:ir.model,name:pan_documents_sign.model_sign_oca_request
 msgid "Sign Request"
+msgstr ""
+
+#. module: pan_documents_sign
+#: model:ir.model.fields,help:pan_documents_sign.field_sign_oca_request__pan_filed_by_id
+msgid "Who sent it, when they may add files where the file is."
 msgstr ""

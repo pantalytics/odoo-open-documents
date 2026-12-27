@@ -81,7 +81,8 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | N02 | manager | Archives, restores and moves 1200 files in one go | Done | http, folders; unit, names |
 | X12 | user | A file or a folder goes to the trash and comes back | Everything in it goes along and comes back; its name is free in between | unit, trash; browser, files |
 | T01 | user | Puts a file in the trash that is locked, or that is a folder of a customer | Refused in words | unit, trash |
-| T02 | robot | Empties the trash after the days in the settings | Files that were archived before never go; one that cannot go does not stop the others | unit, trash |
+| T02 | robot | Empties the trash after the days in the settings | A file that is archived, not in the trash, stays; one that cannot go does not stop the others | unit, trash |
+| T10 | user | Puts a folder in the trash with a file in it that was archived | It goes along: a folder goes with all that is in it, also when the trash is emptied. Restored, the file is archived again | unit, trash |
 | T03 | user | Moves, duplicates and renames a file | As asked, when they may add files there | unit, files_actions; browser, files |
 | T04 | user | A shortcut to a file others may not open | They see neither the file nor its name | unit, files_actions and files_with_sharing |
 | T05 | user | My Drive, Shared with me, Recent, Starred, Trash | Their own only; one tap on a phone | unit, sections; browser, files |
@@ -89,6 +90,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | T07 | user | Splits a PDF, merges two, turns a page | New files; the originals can go to the trash | unit, pdf |
 | T08 | user | Splits a signed or protected PDF, merges files with a different *Only for* | Refused in words | unit, pdf |
 | X13 | user | An earlier version of a file: opens, downloads, restores, deletes it | There, for who may read the file now. Same content makes no version, a locked file refuses | unit, versions; browser, files |
+| X14 | editor by a share | Saves so often that the versions of before go | The last version a colleague made stays, on top of the number in the settings | unit, versions |
 | S23 | user | Opens a file, renames it and saves: text, PDF, picture, no extension | Saved, with the type and size it had | browser, screens; unit, forms (every storage type) |
 | S24 | user who only reads | Puts a star on a folder | Starred for themselves only | browser, screens; unit, forms |
 
@@ -114,6 +116,10 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | A07 | user | Is taken out of an access group while logged in | Closed that moment | http, mistakes |
 | A08 | user | A customer becomes one of another company | Its files close here and open there | http, mistakes |
 | A09 | portal | Is in an access group: opens that folder, and another by its address | Only that folder | http, mistakes |
+| A10 | user | Reads a file or folder shared with them, exports, groups, searches it | The folders they cannot open are *No access*, also in the path and the full name | unit, closed_names |
+| A11 | user | Fills in the id of a closed file, folder or record in a window (Share, Move, Add to Documents, Request, Create Task), also as a default | Refused or left empty, its name is not said; nor in the error of debug mode | unit, closed_names |
+| A12 | visitor, plain | The address of the stored content of a file that was made from a public attachment (the picture of a product), after it moved to a closed folder | Closed, also for new content | unit, versions |
+| A13 | user who may only view | Sends a file of a closed folder for signature | The signed copy is with the request only. Who may add files there finds it next to the file, as its owner | unit in `pan_documents_sign` |
 | C15 | user | A project is closed while they work in it | Its files are closed that moment | http, chatter |
 
 ## Links
@@ -147,6 +153,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | L35 | manager | Copies a shared folder | The copy has no link | http, mistakes |
 | L30 | manager, visitor | A password on a link | Nothing opens, downloads or zips before it; after ten wrong ones it waits fifteen minutes | unit, share and share_zip |
 | L31 | visitor | Uploads through a link | Added, never over another file; the owner is who shared; a limit a day | unit, link_upload |
+| L40 | visitor | Eight uploads at once through one link, at the limit of a day | Never over the limit; deleting what came in makes no room | unit, link_upload and two_at_once; by hand with eight connections |
 | L36 | editor | Shares a file with one person until a date | That person only, closed after it | unit, share |
 | L37 | visitor | Downloads all of a shared folder | Exactly what the pages show | http, share_zip |
 | L38 | user who only reads | Asks for a link over RPC | Refused; links that are there keep working | unit, files_with_sharing |
@@ -191,6 +198,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | G03 | user | The file of a bill they may not read | Neither file nor name | unit in `pan_documents_account` |
 | G04 | user | A passport in Employees | HR officers only | unit, apps |
 | G05 | user | Create Vendor Bill twice on one file | Refused the second time | unit in `pan_documents_account` |
+| G10 | user | Create Vendor Bill on a file of a bill they cannot open, of another company | Refused, without the name of that bill | unit in `pan_documents_account` |
 | G06 | user | An action that is not on the folder | Refused | unit, file_actions |
 | G07 | user | Adds a file of the chatter to Documents, and the other way | A copy, when they may read both | unit, file_actions |
 | G08 | bookkeeper | Shares a folder with files of bills | Those stay closed | unit in `pan_documents_account` |
@@ -235,6 +243,7 @@ People: **user** (Documents user), **manager** (Documents manager), **plain**
 | I09 | user | Works in another language than Dutch | English where dms has none | ✗ Dutch only |
 | I10 | admin | Installs or upgrades, looks at the home screen | Documents has our icon of now, also where an older one of ours was; one they chose or uploaded stays | unit, menu_icon |
 | I11 | admin | Uninstalls Sales and Project, and installs them again | The folders of the records that are gone go too; new projects and orders get theirs | unit, record_folders; by hand on 2026-12-24 |
+| I13 | admin | Updates from 1.10.0 with files made from public attachments | Their content is closed for who has no login | by hand on 2026-12-27 |
 | I12 | admin | Updates from 1.9.1 with a customer folder that has an address in its name | The folder gets the name of the customer | by hand on 2026-12-24 |
 
 I04 is run by hand: install the released version, fill it with

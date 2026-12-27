@@ -20,7 +20,6 @@ passed on: it would outlive the end date (`_pan_own`).
 """
 
 import hashlib
-import json
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
@@ -743,16 +742,6 @@ class DmsFile(models.Model):
     def create(self, vals_list):
         self._pan_check_may_add()
         return super().create(vals_list)
-
-    @api.depends_context("uid")
-    def _compute_path(self):
-        """Who has a file by a share of the file itself is not told where it is."""
-        super()._compute_path()
-        folders = self.directory_id.sudo(False)
-        closed = folders - folders._filtered_access("read")
-        for one in self.filtered(lambda f: f.directory_id.id in closed._ids):
-            one.path_names = one.display_name
-            one.path_json = json.dumps(json.loads(one.path_json)[-1:])
 
     def _pan_opened_by(self):
         return self.sudo().directory_id._pan_opened_by()
