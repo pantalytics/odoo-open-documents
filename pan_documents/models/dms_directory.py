@@ -6,6 +6,7 @@ from odoo import api, fields, models
 from odoo.addons.dms.tools.file import check_name
 from odoo.addons.mail.tools.alias_error import AliasError
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.fields import Domain
 
 from .pan_documents_fields import ids_after
 
@@ -237,10 +238,12 @@ class DmsDirectory(models.Model):
         return super().create(vals_list)
 
     def _pan_with_link(self):
-        inside = [("id", "child_of", self.ids), ("access_token", "!=", False)]
-        files = [("directory_id", "child_of", self.ids), ("access_token", "!=", False)]
         File = self.env["dms.file"].sudo().with_context(active_test=False)
-        return [self.sudo().search(inside), File.search(files)]
+        inside = Domain("id", "child_of", self.ids) & self._pan_shared_domain()
+        files = Domain("directory_id", "child_of", self.ids) & File._pan_shared_domain()
+        # Also in the trash: its shares work again when it is restored.
+        folders = self.sudo().with_context(active_test=False).search(inside)
+        return [folders.with_env(self.sudo().env), File.search(files)]
 
     def write(self, vals):
         if set(vals) == {"starred"} and not self.env.su:
@@ -329,7 +332,7 @@ class DmsDirectory(models.Model):
         if not access_token or "\0" in access_token:
             return self.browse()
         folder = self.sudo().search([("access_token", "=", access_token)], limit=1)
-        return folder.filtered(lambda f: f._pan_link_runs())
+        return folder.filtered(lambda f: f._pan_link_answers())
 
     def check_access_token(self, access_token=False):
         token_folder = self._pan_of_link(access_token)

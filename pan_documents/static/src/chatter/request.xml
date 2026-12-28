@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="pan_documents.ChatterRequest" t-inherit="mail.Chatter" t-inherit-mode="extension">
+        <xpath
+            expr="//div[hasclass('o-mail-AttachmentBox')]//FileUploader"
+            position="after"
+        >
+            <button
+                t-if="panMayRequest"
+                class="btn btn-link align-self-center"
+                type="button"
+                t-att-disabled="!state.thread.canPostMessage"
+                t-on-click="onClickPanRequest"
+            >
+                <i class="fa fa-envelope-o me-1" />
+                Request Document
+            </button>
+        </xpath>
+    </t>
+</templates>

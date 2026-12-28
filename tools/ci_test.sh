@@ -37,12 +37,25 @@ echo "OCA/dms at $(git -C "$oca" rev-parse HEAD 2>/dev/null || echo unknown)"
 echo "OCA/field-service at $(git -C "$fsm" rev-parse HEAD 2>/dev/null || echo unknown)"
 
 # These apps are optional for the module and required for its tests.
-odoo_args=(-i pan_documents,sale,project,fieldservice --test-enable --test-tags="/pan_documents,/dms"
+# pan_documents_account comes with them by itself.
+modules=pan_documents,sale,project,fieldservice,purchase,hr_expense,hr_recruitment,crm,base_automation
+tags=/pan_documents,/pan_documents_account,/dms
+sign=()
+# pan_documents_sign needs the addons of odoo-open-sign and OCA/sign: tested when both
+# are given.
+if [[ -n "${OPEN_SIGN:-}" && -n "${OCA_SIGN:-}" ]]; then
+  sign=("$OPEN_SIGN" "$OCA_SIGN")
+  modules+=,pan_sign
+  tags+=,/pan_documents_sign
+fi
+odoo_args=(-i "$modules" --test-enable --test-tags="$tags"
   --stop-after-init --log-level=test)
 uninstall='env["ir.module.module"].search([("name", "=", "pan_documents")]).button_immediate_uninstall()
 env.cr.commit()
 state = env["ir.module.module"].search([("name", "=", "pan_documents")]).state
 left = env["ir.ui.view"].search_count([("name", "like", ".form.pan_documents")])
+more = env["ir.module.module"].search([("name", "=like", "pan\\_documents%"), ("state", "=", "installed")])
+assert not more, more.mapped("name")
 print("pan_documents after uninstall:", state, "views left:", left, "folders kept:", env["dms.directory"].search_count([]))
 assert state == "uninstalled" and not left'
 
@@ -50,7 +63,7 @@ if [[ -n "${ODOO_SRC:-}" ]]; then
   db="documents_ci_$$"
   odoo=("${ODOO_PYTHON:-python3}" "$ODOO_SRC/odoo-bin")
   conn=(-d "$db" --db_host="${DB_HOST:-localhost}" --db_user="${DB_USER:-odoo}" --db_password="${DB_PASSWORD:-odoo}"
-    --addons-path="$ODOO_SRC/addons,$oca,$fsm,$here")
+    --addons-path="$ODOO_SRC/addons,$oca,$fsm,$here$(printf ",%s" "${sign[@]}" | sed "s/^,$//")")
   drop() { PGPASSWORD="${DB_PASSWORD:-odoo}" dropdb -h "${DB_HOST:-localhost}" -U "${DB_USER:-odoo}" --if-exists "$db" || true; }
   trap 'drop; cleanup' EXIT
   "${odoo[@]}" "${conn[@]}" --http-port="${HTTP_PORT:-18669}" "${odoo_args[@]}" 2>&1 | tee "$log"
@@ -63,9 +76,15 @@ else
     -e POSTGRES_USER=odoo -e POSTGRES_PASSWORD=odoo -e POSTGRES_DB=postgres "$pg_image" >/dev/null
   for _ in $(seq 1 30); do docker exec "$net-db" pg_isready -U odoo >/dev/null 2>&1 && break; sleep 1; done
   # The image's entrypoint takes the database from HOST / USER / PASSWORD.
-  run=(docker run --rm -i --network "$net" -v "$here:/mnt/extra-addons:ro" -v "$oca:/mnt/oca:ro" -v "$fsm:/mnt/fsm:ro"
+  mounts=(-v "$here:/mnt/extra-addons:ro" -v "$oca:/mnt/oca:ro" -v "$fsm:/mnt/fsm:ro")
+  addons=/usr/lib/python3/dist-packages/odoo/addons,/mnt/oca,/mnt/fsm,/mnt/extra-addons
+  if [[ ${#sign[@]} -gt 0 ]]; then
+    mounts+=(-v "${sign[0]}:/mnt/opensign:ro" -v "${sign[1]}:/mnt/ocasign:ro")
+    addons+=,/mnt/opensign,/mnt/ocasign
+  fi
+  run=(docker run --rm -i --network "$net" "${mounts[@]}"
     -e HOST="$net-db" -e USER=odoo -e PASSWORD=odoo "$odoo_image")
-  paths=(--addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/oca,/mnt/fsm,/mnt/extra-addons)
+  paths=(--addons-path="$addons")
   "${run[@]}" odoo -d ci "${paths[@]}" "${odoo_args[@]}" 2>&1 | tee "$log"
   echo "$uninstall" | "${run[@]}" odoo shell -d ci "${paths[@]}" --no-http 2>&1 | tee "$ulog"
 fi
@@ -75,6 +94,7 @@ echo "summary: ${summary:-none}"
 [[ -n "$summary" ]] || { echo "No test summary: the tests did not run."; exit 1; }
 [[ "$summary" =~ \ 0\ failed,\ 0\ error ]] || exit 1
 [[ ! "$summary" =~ of\ 0\ tests ]] || { echo "Zero tests ran."; exit 1; }
+grep -q "pan_documents_account.tests" "$log" || { echo "The tests of pan_documents_account did not run."; exit 1; }
 grep -q "pan_documents.tests" "$log" || { echo "pan_documents's own tests did not run."; exit 1; }
 ! grep -q "pan_documents: .* is not installed" "$log" || { echo "A test skipped itself: an app is missing."; exit 1; }
 ! grep -qE " (ERROR|CRITICAL) " "$log" || { echo "The test run logged an error."; exit 1; }

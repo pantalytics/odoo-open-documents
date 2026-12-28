@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="pan_documents.NewVersionDialog">
+        <Dialog title.translate="Already in this folder" size="'md'">
+            <ul class="mb-0">
+                <li
+                    t-foreach="props.names"
+                    t-as="name"
+                    t-key="name_index"
+                    class="text-break"
+                    t-esc="name"
+                />
+            </ul>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-on-click="() => this.choose('both')">
+                    Keep Both
+                </button>
+                <button
+                    class="btn btn-secondary"
+                    t-on-click="() => this.choose('version')"
+                >New Version</button>
+                <button class="btn btn-secondary" t-on-click="() => this.props.close()">
+                    Cancel
+                </button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

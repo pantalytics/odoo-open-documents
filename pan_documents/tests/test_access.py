@@ -48,6 +48,13 @@ class TestAccess(DocumentsCase):
 
     def test_work_order_follows_the_order(self):
         self.require("fsm.order", "Field Service")
+        # OCA's Field Service with projects lets every employee read every order.
+        self.env["ir.model.access"].search(
+            [
+                ("model_id.model", "=", "fsm.order"),
+                ("group_id", "=", self.env.ref("base.group_user").id),
+            ]
+        ).unlink()
         inside = self.user("fsm_user", "base.group_user,fieldservice.group_fsm_user")
         outside = self.user("no_fsm", "base.group_user,dms.group_dms_user")
         portal = self.user("fsm_portal", "base.group_portal")

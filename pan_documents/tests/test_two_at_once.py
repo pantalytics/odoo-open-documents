@@ -52,3 +52,17 @@ class TestTwoAtOnce(TransactionCase):
                 )
             )
         )
+
+    def test_uploads_by_link_are_counted_one_at_a_time(self):
+        """The second waits, and then starts again: it saw the count of before."""
+        folder = self.env["dms.directory"].search([("pan_role", "=", "company")])
+        ours, theirs = self.registry.cursor(), self.registry.cursor()
+        try:
+            folder.with_env(folder.env(cr=ours))._pan_upload_room()
+            theirs.execute("SET LOCAL lock_timeout = '200ms'")
+            with mute_logger("odoo.sql_db"), self.assertRaises(LockNotAvailable):
+                folder.with_env(folder.env(cr=theirs))._pan_upload_room()
+        finally:
+            for cr in (ours, theirs):
+                cr.rollback()
+                cr.close()

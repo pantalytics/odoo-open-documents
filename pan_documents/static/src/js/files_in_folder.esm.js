@@ -14,7 +14,7 @@ import {useService} from "@web/core/utils/hooks";
 const PARENT = {"dms.file": "directory_id", "dms.directory": "parent_id"};
 
 // The folder the screen shows: chosen in the tree, or the one a Documents button opened.
-function chosenFolder({resModel, domain}) {
+export function chosenFolder({resModel, domain}) {
     const found = (domain || []).filter(
         (item) => Array.isArray(item) && item[0] === PARENT[resModel]
     );
@@ -88,9 +88,13 @@ const filesInFolder = () => ({
         return this.panUpload(files);
     },
 
+    async panFolderToUploadIn() {
+        return this.panUploadFolder();
+    },
+
     // One by one: a file that fails is named, and the others go on.
     async panUpload(files) {
-        const folder = files.length && this.panUploadFolder();
+        const folder = files.length && (await this.panFolderToUploadIn());
         if (!folder) {
             return;
         }
@@ -119,6 +123,10 @@ const filesInFolder = () => ({
         await this.env.searchModel._notify();
     },
 
+    panUploadTo(file, folder) {
+        return {route: "/web/binary/upload_dms_file", params: {directory_id: folder}};
+    },
+
     // What went wrong, or nothing.
     async panUploadOne(file, folder) {
         const limits = [
@@ -129,15 +137,11 @@ const filesInFolder = () => ({
         if (file.size > max * 1024 * 1024) {
             return _t("The maximum upload size is %s MB.", max);
         }
-        const params = {
-            csrf_token: odoo.csrf_token,
-            ufile: [file],
-            directory_id: folder,
-        };
+        const {route, params} = this.panUploadTo(file, folder);
         try {
             const answer = await this.http.post(
-                "/web/binary/upload_dms_file",
-                params,
+                route,
+                {csrf_token: odoo.csrf_token, ufile: [file], ...params},
                 "text"
             );
             return JSON.parse(answer)[0].error;
