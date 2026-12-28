@@ -347,6 +347,19 @@ class DmsSecurityMixin(models.AbstractModel):
         one = self.sudo()
         return bool(one.access_token or one.pan_access_ids or one.pan_internal_access)
 
+    def _pan_stands_alone(self):
+        """A folder that is more than its files: it cannot be emptied into
+        another one, nor another one into it, without a change for somebody."""
+        one = self.sudo()
+        return bool(
+            one._pan_is_shared()
+            or one.group_ids
+            or one.activity_ids
+            or one.alias_name
+            or one.pan_owner_id
+            or one.pan_arrival_activity_type_id
+        )
+
     @api.model
     def _pan_shared_domain(self):
         return (

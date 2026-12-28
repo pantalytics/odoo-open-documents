@@ -31,7 +31,7 @@ class Base(models.AbstractModel):
         if not spec or self.env.context.get("pan_documents_no_folder"):
             res = super().write(vals)
             if not spec and self.ids and not self._name.startswith(QUIET):
-                self._pan_follow(vals)
+                self._pan_documents_follow(vals)
             return res
         res = super().write(vals)
         Setup = self.env["pan.documents.setup"]
@@ -43,7 +43,7 @@ class Base(models.AbstractModel):
             Setup._pan_rename_folders(self)
         return res
 
-    def _pan_follow(self, vals):
+    def _pan_documents_follow(self, vals):
         """The folder of a record of the other apps has its name, and the files of
         an entry are in the folder of its journal."""
         App = self.env["pan.documents.app"]

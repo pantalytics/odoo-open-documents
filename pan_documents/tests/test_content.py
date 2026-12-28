@@ -175,6 +175,35 @@ class TestContent(DocumentsCase):
         self.assertEqual(folder.res_id, two.id)
         self.assertEqual(self.content(drawing), b"drawing")
 
+    def test_merged_contacts_and_who_sees_what(self):
+        """Somebody from outside has the folder of one of the two. They get no more by the merge, and no less."""
+        guest = self.env["res.partner"].create(
+            {"name": "Guest", "email": "guest@example.com"}
+        )
+        Access = self.env["pan.documents.access"]
+        for shared in ("gone", "kept"):
+            with self.subTest(shared=shared):
+                one, two = self.company("Acme"), self.company("Acme BV")
+                theirs, ours = self.customer_file(one), self.customer_file(two)
+                folder = self.folder_of(one if shared == "gone" else two)
+                row = Access._pan_give(folder, guest, "view")
+                inside = folder.file_ids
+                self.merge(one, two)
+                self.assertEqual(row.directory_id, folder)
+                self.assertEqual(folder.file_ids, inside)
+                self.assertNotEqual(theirs.directory_id, ours.directory_id)
+                folders = theirs.directory_id | ours.directory_id
+                self.assertEqual(folders.mapped("res_id"), [two.id] * 2)
+                self.assertEqual(len(set(folders.mapped("name"))), 2)
+
+    def test_merged_contact_keeps_what_was_said_in_its_folder(self):
+        one, two = self.company("Acme"), self.company("Acme BV")
+        self.customer_file(one)
+        self.customer_file(two)
+        note = self.folder_of(one).message_post(body="Signed on paper too")
+        self.merge(one, two)
+        self.assertEqual(note.res_id, self.folder_of(two).id)
+
     def test_merged_into_a_contact_without_a_folder(self):
         one = self.company("Acme")
         two = self.env["res.partner"].create({"name": "Jo Person"})

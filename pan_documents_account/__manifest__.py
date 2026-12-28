@@ -10,6 +10,7 @@
     "license": "LGPL-3",
     "depends": ["pan_documents", "account"],
     "data": [
+        "security/ir.model.access.csv",
         "data/pan_documents_actions.xml",
         "views/account_journal_views.xml",
     ],

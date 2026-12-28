@@ -8,6 +8,8 @@ from odoo.tests import TransactionCase, tagged
 from odoo.tools import file_path
 from odoo.tools.translate import TranslationModuleReader
 
+from .test_dutch import of_others
+
 MODULES = ("pan_documents", "pan_documents_account", "pan_documents_sign")
 
 
@@ -33,7 +35,8 @@ class TestDutchComplete(TransactionCase):
         for module, dutch, _pot in self.files():
             known = {e.msgid for e in dutch.translated_entries() if not e.obsolete}
             said = TranslationModuleReader(self.env.cr, modules=[module])
-            self.assertFalse({source for _m, _t, _n, _i, source, *_r in said} - known)
+            said = {row[4] for row in said if not of_others(row[2], row[3])}
+            self.assertFalse(said - known)
 
     def test_odoo_reads_our_dutch(self):
         """Odoo drops an entry that is not in the pot, and one of code without its kind."""

@@ -637,7 +637,11 @@ class PanDocumentsSetup(models.AbstractModel):
     @api.model
     def _pan_merge_folders(self, sources, target):
         """The folders of records that are merged into `target` go into its
-        folder, with their files. Without one there, a folder becomes it."""
+        folder, with their files. Without one there, a folder becomes it.
+
+        A folder that is shared, or that gets mail or work of its own, stays as
+        it is next to the other: who may see one of the two does not get to see
+        what is in the other, and nobody loses what they could open."""
         Directory = self.env["dms.directory"].sudo()
         Attachment = self.env["ir.attachment"].sudo().with_context(dms_file=True)
         of_sources = [("res_model", "=", target._name), ("res_id", "in", sources.ids)]
@@ -657,9 +661,10 @@ class PanDocumentsSetup(models.AbstractModel):
                 order="parent_path",
                 limit=1,
             )
-            if not there:
+            if not there or folder._pan_stands_alone() or there._pan_stands_alone():
                 folder.res_id = target.id
                 continue
+            folder.message_change_thread(there)
             inside = folder.with_context(active_test=False)
             into = there.with_context(active_test=False)
             names = into.file_ids.mapped("name")

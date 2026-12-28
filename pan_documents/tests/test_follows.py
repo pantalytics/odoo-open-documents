@@ -7,10 +7,30 @@ import base64
 
 from odoo.exceptions import AccessError
 from odoo.fields import Command
+from odoo.tests import TransactionCase, tagged
 
+from ..models.base import Base
 from .common import DocumentsCase
 
 CONTENT = base64.b64encode(b"plan")
+
+
+@tagged("post_install", "-at_install")
+class TestOnEveryModel(TransactionCase):
+    def test_nobody_takes_our_names(self):
+        """What we add to every model is ours on every model. Another app with a method of the same name gets our
+        calls, or we get theirs."""
+        ours = [
+            name
+            for name in vars(Base)
+            if "pan_" in name and callable(getattr(Base, name))
+        ]
+        self.assertIn("action_pan_documents", ours)
+        for model_name, model in self.env.items():
+            for name in ours:
+                owner = next(c for c in type(model).__mro__ if name in vars(c))
+                with self.subTest(model=model_name, method=name):
+                    self.assertIn(".pan_documents", owner.__module__)
 
 
 class TestFollows(DocumentsCase):

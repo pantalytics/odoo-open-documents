@@ -1,10 +1,11 @@
 # Copyright 2026 Pantalytics
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 import base64
+import re
 
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.exceptions import AccessError, UserError
-from odoo.tests import new_test_user, tagged
+from odoo.tests import Form, new_test_user, tagged
 
 from ..hooks import uninstall_hook
 
@@ -50,6 +51,13 @@ class TestAccount(AccountTestInvoicingCommon):
     def file_of(self, attachment):
         return self.File.search([("attachment_id", "=", attachment.id)])
 
+    def assert_folder_of(self, folder, journal):
+        """Another company has journals of the same name: then the folder gets a number."""
+        self.assertEqual(
+            (folder.res_model, folder.res_id), ("account.journal", journal.id)
+        )
+        self.assertRegex(folder.name, rf"^{re.escape(journal.name)}(\(\d+\))?$")
+
     def own_file(self, name="scan.pdf", content=b"%PDF-1.4", **values):
         return self.env["dms.file"].create(
             dict(
@@ -63,7 +71,7 @@ class TestAccount(AccountTestInvoicingCommon):
     def test_folder_per_journal(self):
         dms_file = self.file_of(self.attach(self.bill))
         folder = dms_file.directory_id
-        self.assertEqual(folder.name, self.journal.name)
+        self.assert_folder_of(folder, self.journal)
         self.assertEqual(folder.parent_id, self.app.directory_id)
         self.assertEqual(folder.parent_id.name, "Finance")
         self.assertEqual(dms_file.pan_record_ref, self.bill)
@@ -104,6 +112,25 @@ class TestAccount(AccountTestInvoicingCommon):
         self.journal.pan_in_documents = False
         self.assertFalse(self.file_of(self.attach(self.bill, "b.pdf")))
 
+    def test_journal_without_documents(self):
+        """Whoever sets up Accounting opens and copies a journal, with no Documents of their own."""
+        self.journal.pan_document_tag_ids = self.env["dms.tag"].create(
+            {"name": "Bills"}
+        )
+        boss = new_test_user(
+            self.env,
+            login="boss",
+            groups="base.group_user,account.group_account_manager",
+            company_id=self.env.company.id,
+            company_ids=[(6, 0, self.env.company.ids)],
+        )
+        self.assertFalse(boss.has_group("dms.group_dms_user"))
+        journal = self.journal.with_user(boss)
+        with Form(journal) as form:
+            self.assertEqual(form.pan_document_tag_ids[0].name, "Bills")
+        copy = journal.copy({"code": "IMP"})
+        self.assertEqual(copy.sudo().pan_document_tag_ids.name, "Bills")
+
     def test_another_journal(self):
         dms_file = self.file_of(self.attach(self.bill))
         other = self.journal.copy({"code": "IMP"})
@@ -135,7 +162,7 @@ class TestAccount(AccountTestInvoicingCommon):
             }
         )
         attachment = self.attach(statement, "may.xml")
-        self.assertEqual(self.file_of(attachment).directory_id.name, journal.name)
+        self.assert_folder_of(self.file_of(attachment).directory_id, journal)
 
     def test_deleted_bill(self):
         dms_file = self.file_of(self.attach(self.bill))

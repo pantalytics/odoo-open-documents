@@ -163,6 +163,8 @@ class TestApps(AppsCase):
 
     def test_switch_of_an_app_of_before(self):
         storage = self.env["dms.storage"].search([("pan_role", "=", "records")])
+        # Demo data of OCA has storages for contacts beside ours.
+        self.env["dms.storage"].search([("pan_role", "=", False)]).model_ids = False
         self.app("res.partner", enabled=False)
         self.assertNotIn("res.partner", storage.model_ids.mapped("model"))
         company = self.company("While it is off")

@@ -674,13 +674,16 @@ class TestSharePortal(ShareCase, HttpCase):
         self.assertNotIn("Secret.txt", self.page("/my/dms").text)
 
     def test_the_home_page_counts_it(self):
-        self.share(self.file, self.portal)
+        def count():
+            self.env.flush_all()
+            return self.make_jsonrpc_request(
+                "/my/counters", {"counters": ["dms_directory_count"]}
+            )["dms_directory_count"]
+
         self.authenticate("sh_portal", "sh_portal")
-        self.env.flush_all()
-        counted = self.make_jsonrpc_request(
-            "/my/counters", {"counters": ["dms_directory_count"]}
-        )
-        self.assertEqual(counted["dms_directory_count"], 1)
+        before = count()  # OCA's demo data has folders for everybody
+        self.share(self.file, self.portal)
+        self.assertEqual(count(), before + 1)
 
     def test_a_customer_does_not_read_what_colleagues_say(self):
         self.share(self.file, self.portal)

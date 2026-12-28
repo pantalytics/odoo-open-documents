@@ -43,6 +43,15 @@ def speak_dutch(env):
     env.invalidate_all()
 
 
+def of_others(kind, name):
+    """What another app puts on every model with activities or messages, and the name of a model on a web form. Their
+    own translation has it."""
+    fields = ("__activity_calendar_event_id", "__activity_main_partner_id")
+    return str(name).endswith((*fields, "__rating_ids")) or kind.endswith(
+        "website_form_label"
+    )
+
+
 def placeholders(text):
     return sorted(re.findall(r"%\(\w+\)s|%s|\{\{.*?\}\}|t-out=\"[^\"]*\"", text))
 
@@ -56,9 +65,11 @@ class TestDutchComplete(DocumentsCase):
         """A new label, error or mail without Dutch stops here. Add it to i18n/nl.po."""
         dutch = {e.msgid: e for e in po("i18n") if not e.obsolete}
         missing = set()
-        for _module, _type, _name, _id, source, *_rest in TranslationModuleReader(
+        for _module, _type, kind, name, source, *_rest in TranslationModuleReader(
             self.env.cr, modules=["pan_documents"]
         ):
+            if of_others(kind, name):
+                continue
             entry = dutch.get(source)
             if not entry or not entry.msgstr or entry.fuzzy:
                 missing.add(source)
@@ -325,6 +336,10 @@ class TestDutchPages(LinkCase, HttpCase):
     def setUpClass(cls):
         super().setUpClass()
         speak_dutch(cls.env)
+        if "website" in cls.env:
+            # A website speaks the languages it is given.
+            dutch = cls.env["res.lang"]._lang_get("nl_NL")
+            cls.env["website"].search([]).language_ids += dutch
 
     def test_the_page_of_a_link_is_in_the_language_of_the_visitor(self):
         for folder in (self.shared, self.open_sub):
