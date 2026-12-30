@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo>
+    <record id="view_pan_documents_app_list" model="ir.ui.view">
+        <field name="name">pan.documents.app.list</field>
+        <field name="model">pan.documents.app</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" default_order="sequence, id">
+                <field name="name" />
+                <field
+                    name="model_id"
+                    options="{'no_create': True, 'no_open': True}"
+                    readonly="id"
+                />
+                <field name="enabled" widget="boolean_toggle" />
+                <field
+                    name="tag_ids"
+                    widget="many2many_tags"
+                    options="{'color_field': 'color'}"
+                />
+                <field name="directory_id" optional="show" />
+                <field name="before_state" optional="show" />
+                <button
+                    name="action_pan_bring_earlier"
+                    type="object"
+                    string="Bring In Earlier Files"
+                    icon="fa-history"
+                    invisible="not id or not enabled or before_state == 'busy'"
+                />
+            </list>
+        </field>
+    </record>
+
+    <record id="action_pan_documents_app" model="ir.actions.act_window">
+        <field name="name">File Centralization</field>
+        <field name="res_model">pan.documents.app</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <menuitem
+        id="menu_pan_documents_app"
+        name="File Centralization"
+        parent="dms.cat_menu_dms_config"
+        action="action_pan_documents_app"
+        groups="dms.group_dms_manager"
+        sequence="3"
+    />
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.form.pan_documents</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="dms.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='dms']" position="inside">
+                <block title="File Centralization" name="pan_file_centralization">
+                    <setting string="Apps" groups="dms.group_dms_manager">
+                        <button
+                            name="%(action_pan_documents_app)d"
+                            string="Choose Apps"
+                            type="action"
+                            class="oe_link"
+                            icon="fa-arrow-right"
+                        />
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

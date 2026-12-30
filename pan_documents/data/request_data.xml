@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 Pantalytics
+     License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl). -->
+<odoo noupdate="1">
+    <record id="mail_template_request" model="mail.template">
+        <field name="name">Documents: Document Request</field>
+        <field name="model_id" ref="model_pan_documents_request" />
+        <field name="subject">Document requested: {{ object.name }}</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="lang">{{ object.partner_id.lang }}</field>
+        <field name="use_default_to" eval="False" />
+        <field name="auto_delete" eval="True" />
+        <field name="description">Sent to a person who is asked for a file</field>
+        <field name="body_html" type="html">
+<div style="font-size: 14px;">
+    <p>Dear <t t-out="object.partner_id.name or ''">Anna de Vries</t>,</p>
+    <p><t t-out="object.user_id.name or ''">Mark Jansen</t> asks you for <strong t-out="object.name or ''">Copy of the contract</strong>.</p>
+    <p t-if="object.due_date">Due date: <t t-out="object._pan_due_text()">31 January 2027</t></p>
+    <p t-if="object.message" style="white-space: pre-line;" t-out="object.message">Both pages, please.</p>
+    <p style="margin: 24px 0;"><a t-att-href="ctx.get('pan_link')" style="background-color: #875A7B; padding: 8px 16px; text-decoration: none; color: #ffffff; border-radius: 5px;">Upload</a></p>
+</div>
+        </field>
+    </record>
+    <record id="mail_template_request_reminder" model="mail.template">
+        <field name="name">Documents: Document Request Reminder</field>
+        <field name="model_id" ref="model_pan_documents_request" />
+        <field name="subject">Reminder: {{ object.name }}</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="lang">{{ object.partner_id.lang }}</field>
+        <field name="use_default_to" eval="False" />
+        <field name="auto_delete" eval="True" />
+        <field name="description">Sent when a file that was asked for did not come yet</field>
+        <field name="body_html" type="html">
+<div style="font-size: 14px;">
+    <p>Dear <t t-out="object.partner_id.name or ''">Anna de Vries</t>,</p>
+    <p><t t-out="object.user_id.name or ''">Mark Jansen</t> is still waiting for <strong t-out="object.name or ''">Copy of the contract</strong>.</p>
+    <p t-if="object.due_date">Due date: <t t-out="object._pan_due_text()">31 January 2027</t></p>
+    <p t-if="object.message" style="white-space: pre-line;" t-out="object.message">Both pages, please.</p>
+    <p style="margin: 24px 0;"><a t-att-href="ctx.get('pan_link')" style="background-color: #875A7B; padding: 8px 16px; text-decoration: none; color: #ffffff; border-radius: 5px;">Upload</a></p>
+</div>
+        </field>
+    </record>
+    <record id="cron_request_reminder" model="ir.cron">
+        <field name="name">Documents: Remind of Requests</field>
+        <field name="model_id" ref="model_pan_documents_request" />
+        <field name="state">code</field>
+        <field name="code">model._cron_remind()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+</odoo>

@@ -1,0 +1,54 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* pan_documents_sign
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: pan_documents_sign
+#. odoo-python
+#: code:addons/pan_documents_sign/models/dms_file.py:0
+msgid "Choose one file to send for signature."
+msgstr "Kies één bestand om te laten ondertekenen."
+
+#. module: pan_documents_sign
+#: model:ir.model.fields,field_description:pan_documents_sign.field_dms_file__display_name model:ir.model.fields,field_description:pan_documents_sign.field_sign_oca_request__display_name
+msgid "Display Name"
+msgstr "Schermnaam"
+
+#. module: pan_documents_sign
+#: model:ir.model,name:pan_documents_sign.model_dms_file
+msgid "File"
+msgstr "Bestand"
+
+#. module: pan_documents_sign
+#: model:ir.model.fields,field_description:pan_documents_sign.field_sign_oca_request__pan_filed_by_id
+msgid "Filed in Documents by"
+msgstr "In Documenten gezet door"
+
+#. module: pan_documents_sign
+#: model:ir.model.fields,field_description:pan_documents_sign.field_dms_file__id model:ir.model.fields,field_description:pan_documents_sign.field_sign_oca_request__id
+msgid "ID"
+msgstr "ID"
+
+#. module: pan_documents_sign
+#. odoo-python
+#: code:addons/pan_documents_sign/models/dms_file.py:0 model:ir.actions.server,name:pan_documents_sign.action_request_signature
+msgid "Request Signature"
+msgstr "Handtekening vragen"
+
+#. module: pan_documents_sign
+#: model:ir.model,name:pan_documents_sign.model_sign_oca_request
+msgid "Sign Request"
+msgstr "Handtekeningverzoek"
+
+#. module: pan_documents_sign
+#: model:ir.model.fields,help:pan_documents_sign.field_sign_oca_request__pan_filed_by_id
+msgid "Who sent it, when they may add files where the file is."
+msgstr "Wie het verstuurde, als die bestanden mag toevoegen waar het bestand staat."
